@@ -1,0 +1,66 @@
+import { ConvexError } from 'convex/values';
+import { internal } from '../_generated/api';
+import type { Doc, Id } from '../_generated/dataModel';
+import type { MutationCtx } from '../_generated/server';
+import { splitByDay } from './days';
+
+// Shared by the web mutations, the auto-stop job and (later) text commands.
+
+export const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
+
+export async function startTimer(
+  ctx: MutationCtx,
+  user: Doc<'users'>,
+  habitId: Id<'habits'>,
+  source: 'web' | 'message',
+): Promise<Id<'sessions'>> {
+  const habit = await ctx.db.get('habits', habitId);
+  if (!habit || habit.userId !== user._id || habit.archived) {
+    throw new ConvexError('That habit no longer exists.');
+  }
+  // One running timer per user: punching in to a new habit punches out of the old one.
+  if (user.activeSessionId) {
+    await stopTimer(ctx, user, { endedAt: Date.now() });
+  }
+
+  const startedAt = Date.now();
+  const sessionId = await ctx.db.insert('sessions', { userId: user._id, habitId, startedAt, source });
+  const autoStopId = await ctx.scheduler.runAfter(MAX_SESSION_MS, internal.timer.autoStop, { sessionId });
+  await ctx.db.patch('sessions', sessionId, { autoStopId });
+  await ctx.db.patch('users', user._id, { activeSessionId: sessionId });
+  return sessionId;
+}
+
+/**
+ * Close the user's running session and add its time to dailyTotals.
+ * `fromAutoStop` skips cancelling the scheduled job, which can't cancel itself.
+ */
+export async function stopTimer(
+  ctx: MutationCtx,
+  user: Doc<'users'>,
+  opts: { endedAt: number; fromAutoStop?: boolean },
+): Promise<Doc<'sessions'> | null> {
+  if (!user.activeSessionId) return null;
+  const session = await ctx.db.get('sessions', user.activeSessionId);
+  await ctx.db.patch('users', user._id, { activeSessionId: undefined });
+  if (!session || session.endedAt !== undefined) return null;
+
+  const endedAt = Math.min(opts.endedAt, session.startedAt + MAX_SESSION_MS);
+  await ctx.db.patch('sessions', session._id, { endedAt });
+  if (session.autoStopId && !opts.fromAutoStop) {
+    await ctx.scheduler.cancel(session.autoStopId);
+  }
+
+  for (const { day, seconds } of splitByDay(session.startedAt, endedAt, user.timezone)) {
+    const existing = await ctx.db
+      .query('dailyTotals')
+      .withIndex('by_habit_day', (q) => q.eq('habitId', session.habitId).eq('day', day))
+      .unique();
+    if (existing) {
+      await ctx.db.patch('dailyTotals', existing._id, { seconds: existing.seconds + seconds });
+    } else {
+      await ctx.db.insert('dailyTotals', { userId: user._id, habitId: session.habitId, day, seconds });
+    }
+  }
+  return { ...session, endedAt };
+}

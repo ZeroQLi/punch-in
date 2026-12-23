@@ -1,0 +1,41 @@
+# Hackathon log
+
+- **Project:** punchcard
+- **Event:** Build Break
+- **What it does:** A time clock for habits: punch in and out, every day's time fills a year-long punch card, and friend groups see who is punched in live.
+- **Live app:** not deployed
+- **Repo:** none
+- **Frontend:** not deployed
+- **Convex deployment:** not deployed
+- **Components:** none
+- **Partner stack:** convex, workos, sentry
+- **Convex features:** schema, tables, indexes, queries, mutations, actions, scheduled functions, realtime queries
+- **Auth:** WorkOS
+- **AI models:** none
+- **Started:** 2026-12-22T14:43:41Z
+- **Last updated:** 2026-12-23T12:57:00Z
+
+## Partner evidence
+
+- **Convex:** schema, punch in/out mutations, a scheduled 12-hour auto-stop, and the live group board query (`convex/schema.ts`, `convex/timer.ts`, `convex/lib/timer.ts`, `convex/groups.ts`)
+- **WorkOS:** AuthKit sign-in verified by Convex; groups are WorkOS Organizations with email invitations and owner/member roles through the Node SDK (`convex/auth.config.ts`, `convex/workos.ts`, `proxy.ts`)
+- **Sentry:** browser and server error capture, tracing, and masked session replay, with phone numbers scrubbed before sending; off until a DSN is set (`instrumentation.ts`, `instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`)
+
+## Log
+
+### 2026-12-22
+Started the app from the Convex Next.js + WorkOS AuthKit template with pnpm.
+Sign-in, sign-up, and callback routes run through AuthKit, and Convex checks
+WorkOS tokens. A starter `numbers` table has a realtime query, mutation, and
+action (`convex/schema.ts`, `convex/myFunctions.ts`, `convex/auth.config.ts`,
+`app/`). No Git repo yet, so this date comes from file modification times.
+
+### 2026-12-23
+Replaced the template with punchcard. Habits get a punch in/out clock; one timer
+runs per user and a scheduled job stops it after 12 hours. Each stop splits time
+by local day, and every month gets its own punch card, newest first
+(`convex/timer.ts`, `convex/lib/days.ts`, `components/MonthCard.tsx`). Friend groups
+are WorkOS Organizations: owners invite by email, roles come from WorkOS, and the
+card-rack board updates live as people punch in (`convex/workos.ts`,
+`convex/groups.ts`, `app/groups/`). Added Sentry, a shadcn/ui interface styled to the
+Quiet Manuals design system, and a new README. Runs on a local Convex backend only.

@@ -1,0 +1,65 @@
+import { defineSchema, defineTable } from 'convex/server';
+import { v } from 'convex/values';
+
+export default defineSchema({
+  users: defineTable({
+    workosId: v.string(),
+    name: v.string(),
+    // IANA zone from the browser, e.g. "Asia/Dubai". Days on the heatmap are local days.
+    timezone: v.string(),
+    activeSessionId: v.optional(v.id('sessions')),
+  }).index('by_workosId', ['workosId']),
+
+  habits: defineTable({
+    userId: v.id('users'),
+    name: v.string(),
+    // Lowercased name, used for uniqueness and (later) text commands.
+    nameLower: v.string(),
+    archived: v.optional(v.boolean()),
+  }).index('by_user_nameLower', ['userId', 'nameLower']),
+
+  sessions: defineTable({
+    userId: v.id('users'),
+    habitId: v.id('habits'),
+    startedAt: v.number(),
+    endedAt: v.optional(v.number()),
+    source: v.union(v.literal('web'), v.literal('message')),
+    autoStopId: v.optional(v.id('_scheduled_functions')),
+  })
+    .index('by_user', ['userId'])
+    .index('by_habit', ['habitId']),
+
+  // One row per habit per local day, written when a session stops.
+  dailyTotals: defineTable({
+    userId: v.id('users'),
+    habitId: v.id('habits'),
+    day: v.string(), // YYYY-MM-DD in the user's timezone
+    seconds: v.number(),
+  })
+    .index('by_user_day', ['userId', 'day'])
+    .index('by_habit_day', ['habitId', 'day']),
+
+  // Groups mirror WorkOS Organizations; WorkOS is the source of truth.
+  groups: defineTable({
+    workosOrgId: v.string(),
+    name: v.string(),
+  }).index('by_workosOrgId', ['workosOrgId']),
+
+  // Mirrors WorkOS organization memberships. WorkOS role "admin" = owner.
+  groupMembers: defineTable({
+    groupId: v.id('groups'),
+    userId: v.id('users'),
+    role: v.union(v.literal('owner'), v.literal('member')),
+    workosMembershipId: v.string(),
+  })
+    .index('by_user', ['userId'])
+    .index('by_group_user', ['groupId', 'userId']),
+
+  // Pending WorkOS invitations, so owners can see and revoke them.
+  groupInvites: defineTable({
+    groupId: v.id('groups'),
+    email: v.string(),
+    workosInvitationId: v.string(),
+    expiresAt: v.number(),
+  }).index('by_group_email', ['groupId', 'email']),
+});

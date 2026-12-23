@@ -1,0 +1,277 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/* shadcn's dark: variants stay inert; Quiet Manuals flips the tokens themselves. */
+@custom-variant dark (&:is(.dark *));
+
+/* ── Quiet Manuals §14.2 (source of truth, copied verbatim) ─────────────── */
+
+:root {
+  /* core — two colours + ink/paper */
+  --ink: #0e1c26;
+  --paper: #f1f4f6;
+  --primary: #1b4965;
+  --secondary: #8fb3c9;
+  --accent: #d9643a;
+
+  /* derived */
+  --ink-2: #52616c;
+  --hair: #d1d6d9;
+  --surface: #f9fbfb;
+  --wash: #e4eaed;
+  --accent-ink: #a34b2c;
+  --on-primary: #f1f4f6;
+  --on-accent: #0e1c26;
+  --primary-hover: #163a51;
+
+  /* tint ladders (20% steps) */
+  --primary-80: #496d84;
+  --primary-60: #7692a3;
+  --primary-40: #a4b6c1;
+  --primary-20: #d1dbe0;
+  --primary-10: #e8edf0;
+  --accent-80: #e18361;
+  --accent-60: #e8a289;
+  --accent-40: #f0c1b0;
+  --accent-20: #f7e0d8;
+  --accent-10: #fbf0eb;
+
+  /* system */
+  --hatch-angle: 60deg;
+  --accent-budget: 20%;
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --icon: 16px;
+  --icon-rec: 23px; /* 16 × √2 */
+  --icon-max: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ink: #f1f4f6;
+    --paper: #0e1c26;
+    --primary: #8fb3c9;
+    --secondary: #1b4965;
+    --accent: #e8784f;
+    --ink-2: #a8afb3;
+    --hair: #323f47;
+    --surface: #1a2731;
+    --wash: #1a2731;
+    --accent-ink: #e8784f;
+    --on-primary: #0e1c26;
+    --on-accent: #0e1c26;
+    --primary-hover: #a4c2d4;
+  }
+}
+[data-theme='dark'] {
+  --ink: #f1f4f6;
+  --paper: #0e1c26;
+  --primary: #8fb3c9;
+  --secondary: #1b4965;
+  --accent: #e8784f;
+  --ink-2: #a8afb3;
+  --hair: #323f47;
+  --surface: #1a2731;
+  --wash: #1a2731;
+  --accent-ink: #e8784f;
+  --on-primary: #0e1c26;
+  --on-accent: #0e1c26;
+  --primary-hover: #a4c2d4;
+}
+
+/* The manual gives the tint ladder for light mode only. In dark mode, derive
+   it the same way (primary mixed into paper in 20% steps) so tints stay quiet. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --primary-80: color-mix(in srgb, var(--primary) 80%, var(--paper));
+    --primary-60: color-mix(in srgb, var(--primary) 60%, var(--paper));
+    --primary-40: color-mix(in srgb, var(--primary) 40%, var(--paper));
+    --primary-20: color-mix(in srgb, var(--primary) 20%, var(--paper));
+    --primary-10: color-mix(in srgb, var(--primary) 10%, var(--paper));
+    --accent-20: color-mix(in srgb, var(--accent) 20%, var(--paper));
+    --accent-10: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  }
+}
+[data-theme='dark'] {
+  --primary-80: color-mix(in srgb, var(--primary) 80%, var(--paper));
+  --primary-60: color-mix(in srgb, var(--primary) 60%, var(--paper));
+  --primary-40: color-mix(in srgb, var(--primary) 40%, var(--paper));
+  --primary-20: color-mix(in srgb, var(--primary) 20%, var(--paper));
+  --primary-10: color-mix(in srgb, var(--primary) 10%, var(--paper));
+  --accent-20: color-mix(in srgb, var(--accent) 20%, var(--paper));
+  --accent-10: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+
+/* ── shadcn/ui variables, mapped onto the manual (no new colours) ────────── */
+
+:root {
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary-foreground: var(--on-primary);
+  --secondary-foreground: var(--ink);
+  --muted: var(--wash);
+  --muted-foreground: var(--ink-2);
+  --accent-foreground: var(--on-accent);
+  --destructive: var(--accent-ink);
+  --border: var(--hair);
+  --input: var(--hair);
+  --ring: var(--accent);
+  --radius: 0px;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-wash: var(--wash);
+  --color-hair: var(--hair);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-primary: var(--on-primary);
+  --color-on-accent: var(--on-accent);
+  --color-primary-80: var(--primary-80);
+  --color-primary-60: var(--primary-60);
+  --color-primary-40: var(--primary-40);
+  --color-primary-20: var(--primary-20);
+  --color-primary-10: var(--primary-10);
+  --color-accent-20: var(--accent-20);
+  --color-accent-10: var(--accent-10);
+
+  /* shadcn names */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-qm-sans), 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+  --font-mono: var(--font-qm-mono), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-heading: var(--font-sans);
+
+  --text-micro: 11px;
+  --text-micro--line-height: 16px;
+  --text-micro--letter-spacing: 0.08em;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-lead: 20px;
+  --text-lead--line-height: 28px;
+  --text-h3: 24px;
+  --text-h3--line-height: 32px;
+  --text-h2: 32px;
+  --text-h2--line-height: 40px;
+  --text-h1: 48px;
+  --text-h1--line-height: 52px;
+  --text-display: clamp(56px, 10vw, 128px);
+  --text-display--line-height: 0.92;
+  --text-numeral: 40px;
+  --text-numeral--line-height: 40px;
+
+  --radius-none: 0;
+  --radius-xs: 2px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+
+  --ease-qm: var(--ease);
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  input,
+  textarea {
+    caret-color: var(--accent);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.micro {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hatch {
+  background: repeating-linear-gradient(var(--hatch-angle), var(--primary-40) 0 1px, transparent 1px 8px);
+}
+.hatch-skeleton {
+  /* §11 Loading: skeletons are the hatch at primary-20 */
+  background: repeating-linear-gradient(var(--hatch-angle), var(--primary-20) 0 1px, transparent 1px 8px);
+}
+.hatch-fine {
+  /* Same 60° invariant, denser for 8px slots */
+  background: repeating-linear-gradient(var(--hatch-angle), var(--primary-40) 0 1px, transparent 1px 4px);
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Live dot: opacity 1 → 0.35, 1.6s (§10) */
+@keyframes qm-live {
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  animation: qm-live 1.6s var(--ease) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
