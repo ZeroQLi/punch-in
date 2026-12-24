@@ -3,6 +3,7 @@ import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { env, internalMutation, query, type MutationCtx } from './_generated/server';
 import { getUser } from './lib/auth';
+import { channel } from './lib/channel';
 import { HELP_TEXT, normalizeHandle, parseCommand } from './lib/commands';
 import { clockTimeIn, dayKey, durationLabel, splitByDay } from './lib/days';
 import { activeHabits, habitNamed } from './lib/habitList';
@@ -32,8 +33,15 @@ export const myPhone = query({
       linked: !!user.phone,
       hint: user.phone ? user.phone.slice(-2) : null,
       photonNumber: user.photonNumber ?? null,
+      channel: user.photonChannel ?? 'imessage',
       pendingCode: pending
-        ? { code: pending.code, expiresAt: pending.expiresAt, photonNumber: pending.photonNumber, hint: pending.handle.slice(-2) }
+        ? {
+            code: pending.code,
+            expiresAt: pending.expiresAt,
+            photonNumber: pending.photonNumber,
+            hint: pending.handle.slice(-2),
+            channel: pending.channel ?? 'imessage',
+          }
         : null,
     };
   },
@@ -41,7 +49,13 @@ export const myPhone = query({
 
 /** Called by photonApi.requestPhoneLink once Photon has assigned a number. */
 export const savePendingLink = internalMutation({
-  args: { userId: v.id('users'), handle: v.string(), photonNumber: v.string(), photonAssignmentId: v.string() },
+  args: {
+    userId: v.id('users'),
+    handle: v.string(),
+    photonNumber: v.string(),
+    photonAssignmentId: v.string(),
+    channel,
+  },
   handler: async (ctx, args) => {
     const user = await ctx.db.get('users', args.userId);
     const old = await ctx.db
@@ -51,7 +65,10 @@ export const savePendingLink = internalMutation({
     for (const row of old) {
       // A replaced, never-used assignment goes back to the shared pool.
       if (row.photonAssignmentId !== args.photonAssignmentId && row.photonAssignmentId !== user?.photonAssignmentId) {
-        await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, { assignmentId: row.photonAssignmentId });
+        await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, {
+          assignmentId: row.photonAssignmentId,
+          channel: row.channel ?? 'imessage',
+        });
       }
       await ctx.db.delete('phoneLinks', row._id);
     }
@@ -75,9 +92,16 @@ export const clearPhone = internalMutation({
       .withIndex('by_user', (q) => q.eq('userId', user._id))
       .take(5);
     for (const row of links) await ctx.db.delete('phoneLinks', row._id);
-    const assignmentId = user.photonAssignmentId ?? null;
-    await ctx.db.patch('users', user._id, { phone: undefined, photonNumber: undefined, photonAssignmentId: undefined });
-    return assignmentId;
+    const cleared = user.photonAssignmentId
+      ? { assignmentId: user.photonAssignmentId, channel: user.photonChannel ?? ('imessage' as const) }
+      : null;
+    await ctx.db.patch('users', user._id, {
+      phone: undefined,
+      photonNumber: undefined,
+      photonAssignmentId: undefined,
+      photonChannel: undefined,
+    });
+    return cleared;
   },
 });
 
@@ -215,17 +239,26 @@ async function linkWithCode(ctx: MutationCtx, handle: string, code: string): Pro
     .withIndex('by_phone', (q) => q.eq('phone', handle))
     .take(5);
   for (const u of previous) {
-    await ctx.db.patch('users', u._id, { phone: undefined, photonNumber: undefined, photonAssignmentId: undefined });
+    await ctx.db.patch('users', u._id, {
+      phone: undefined,
+      photonNumber: undefined,
+      photonAssignmentId: undefined,
+      photonChannel: undefined,
+    });
   }
   // The new owner's old number, if they had one, frees its shared assignment.
   const owner = await ctx.db.get('users', link.userId);
   if (owner?.photonAssignmentId && owner.photonAssignmentId !== link.photonAssignmentId) {
-    await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, { assignmentId: owner.photonAssignmentId });
+    await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, {
+      assignmentId: owner.photonAssignmentId,
+      channel: owner.photonChannel ?? 'imessage',
+    });
   }
   await ctx.db.patch('users', link.userId, {
     phone: handle,
     photonNumber: link.photonNumber,
     photonAssignmentId: link.photonAssignmentId,
+    photonChannel: link.channel ?? 'imessage',
   });
   await ctx.db.delete('phoneLinks', link._id);
   return `Linked. ${HELP_TEXT}`;

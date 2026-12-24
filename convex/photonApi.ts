@@ -1,18 +1,20 @@
 import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
 import { action, env, internalAction, type ActionCtx } from './_generated/server';
+import { channel, type Channel } from './lib/channel';
 import { normalizeHandle } from './lib/commands';
 import { rateLimiter } from './lib/limits';
 import { reportError } from './lib/sentry';
 
 // Photon Beta REST API (https://api.photon.codes/v1). On the Free plan iMessage
-// runs in shared mode: each person gets a number assigned to their own handle,
-// and Photon charges nothing per message.
+// and WhatsApp run in shared mode: each person gets a number assigned to their
+// own handle (25 per channel), and Photon charges nothing per message.
 
 const BASE = 'https://api.photon.codes/v1';
 const VERSION = '2026-07-01';
 
 type Assignment = { id: string; handle?: string; assignedPhoneNumber?: string };
+
 
 function config() {
   const projectId = env.PHOTON_PROJECT_ID;
@@ -43,17 +45,17 @@ async function photon(path: string, init: { method: string; body?: unknown; idem
   return { ok: res.ok, status: res.status, json: json as Record<string, unknown> | null };
 }
 
-/** Get (or create) the shared number assigned to this handle. */
-async function assignmentFor(handle: string): Promise<Assignment> {
-  const created = await photon('/platforms/imessage/assignments', {
+/** Get (or create) the shared number assigned to this handle on a channel. */
+async function assignmentFor(handle: string, ch: Channel): Promise<Assignment> {
+  const created = await photon(`/platforms/${ch}/assignments`, {
     method: 'POST',
     body: { handle },
-    idempotencyKey: `assign-${handle}`,
+    idempotencyKey: `assign-${ch}-${handle}`,
   });
   if (created.ok && created.json?.id) return created.json as unknown as Assignment;
 
   // Already assigned, or a replayed request: find it in the list.
-  const list = await photon('/platforms/imessage/assignments', { method: 'GET' });
+  const list = await photon(`/platforms/${ch}/assignments`, { method: 'GET' });
   const found = ((list.json?.assignments as Assignment[] | undefined) ?? []).find(
     (a) => a.handle && normalizeHandle(a.handle) === handle,
   );
@@ -79,26 +81,29 @@ async function currentUser(ctx: ActionCtx) {
  * text, and we hand back a one-time code to text from their phone.
  */
 export const requestPhoneLink = action({
-  args: { phone: v.string() },
+  args: { phone: v.string(), channel: v.optional(channel) },
   handler: async (ctx, args): Promise<{ code: string; expiresAt: number; photonNumber: string }> => {
     const user = await currentUser(ctx);
     // Each request can take one of the plan's shared numbers, so keep them few.
     const limit = await rateLimiter.limit(ctx, 'linkRequests', { key: user._id });
     if (!limit.ok) throw new ConvexError('Too many link requests. Try again in an hour.');
     const handle = normalizeHandle(args.phone);
-    const isPhone = /^\+\d{8,15}$/.test(handle);
+    const ch: Channel = args.channel ?? 'imessage';
+    const isPhone = /^\+[1-9]\d{7,14}$/.test(handle);
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(handle);
-    if (!isPhone && !isEmail) {
+    // WhatsApp only takes phone numbers; iMessage also takes an Apple ID email.
+    if (!isPhone && !(isEmail && ch === 'imessage')) {
       throw new ConvexError('Enter your number with its country code, like +971 50 123 4567.');
     }
     try {
-      const assignment = await assignmentFor(handle);
+      const assignment = await assignmentFor(handle, ch);
       if (!assignment.assignedPhoneNumber) throw new ConvexError('Photon did not return a number to text. Try again.');
       return await ctx.runMutation(internal.messages.savePendingLink, {
         userId: user._id,
         handle,
         photonNumber: assignment.assignedPhoneNumber,
         photonAssignmentId: assignment.id,
+        channel: ch,
       });
     } catch (error) {
       if (!(error instanceof ConvexError)) await reportError(error, { where: 'photon.requestPhoneLink' });
@@ -112,15 +117,15 @@ export const unlinkPhone = action({
   args: {},
   handler: async (ctx) => {
     const user = await currentUser(ctx);
-    const assignmentId = await ctx.runMutation(internal.messages.clearPhone, { userId: user._id });
-    if (assignmentId) await release(assignmentId, 'photon.unlinkPhone');
+    const cleared = await ctx.runMutation(internal.messages.clearPhone, { userId: user._id });
+    if (cleared) await release(cleared.assignmentId, cleared.channel, 'photon.unlinkPhone');
   },
 });
 
 /** Give a shared assignment back to the pool. A missing one is already free. */
-async function release(assignmentId: string, where: string) {
+async function release(assignmentId: string, ch: Channel, where: string) {
   try {
-    const res = await photon(`/platforms/imessage/assignments/${assignmentId}`, { method: 'DELETE' });
+    const res = await photon(`/platforms/${ch}/assignments/${assignmentId}`, { method: 'DELETE' });
     if (!res.ok && res.status !== 404) throw new Error(`Photon release failed: HTTP ${res.status}`);
   } catch (error) {
     await reportError(error, { where });
@@ -129,10 +134,10 @@ async function release(assignmentId: string, where: string) {
 
 /** Scheduled when a pending or previous assignment is no longer needed. */
 export const releaseAssignment = internalAction({
-  args: { assignmentId: v.string() },
+  args: { assignmentId: v.string(), channel: v.optional(channel) },
   handler: async (_ctx, args) => {
     if (!env.PHOTON_PROJECT_ID || !env.PHOTON_API_KEY) return;
-    await release(args.assignmentId, 'photon.releaseAssignment');
+    await release(args.assignmentId, args.channel ?? 'imessage', 'photon.releaseAssignment');
   },
 });
 

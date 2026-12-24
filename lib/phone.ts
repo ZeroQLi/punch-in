@@ -14,3 +14,15 @@ export function formatPhone(raw: string): string {
 export function smsHref(number: string, body?: string): string {
   return body ? `sms:${number}?&body=${encodeURIComponent(body)}` : `sms:${number}`;
 }
+
+export type Channel = 'imessage' | 'whatsapp';
+export const CHANNEL_NAME: Record<Channel, string> = { imessage: 'iMessage', whatsapp: 'WhatsApp' };
+
+/** Opens the right chat app to `number`, with `body` typed in when given. */
+export function chatHref(channel: Channel, number: string, body?: string): string {
+  if (channel === 'whatsapp') {
+    const digits = number.replace(/[^\d]/g, '');
+    return body ? `https://wa.me/${digits}?text=${encodeURIComponent(body)}` : `https://wa.me/${digits}`;
+  }
+  return smsHref(number, body);
+}

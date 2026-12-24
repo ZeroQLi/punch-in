@@ -15,6 +15,7 @@ describe('parseCommand', () => {
   test('normalizes phone numbers and email handles', () => {
     expect(normalizeHandle('+1 (555) 010-0123')).toBe('+15550100123');
     expect(normalizeHandle('Someone@Example.com')).toBe('someone@example.com');
+    expect(normalizeHandle('00971 50 123 4567')).toBe('+971501234567');
   });
 });
 

@@ -40,6 +40,7 @@ export const cleanup = internalMutation({
       if (!linked) {
         await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, {
           assignmentId: link.photonAssignmentId,
+          channel: link.channel ?? 'imessage',
         });
       }
       await ctx.db.delete('phoneLinks', link._id);

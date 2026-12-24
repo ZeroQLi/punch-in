@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { clockTime } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
-import { formatPhone, smsHref } from '@/lib/phone';
+import { CHANNEL_NAME, chatHref, formatPhone, type Channel } from '@/lib/phone';
+import { cn } from '@/lib/utils';
 import { useNow } from '@/lib/use-now';
 
 const COMMANDS = [
@@ -30,6 +31,8 @@ export default function SettingsPage() {
   const [number, setNumber] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
+  // WhatsApp first: it works from any country; iMessage needs a blue bubble.
+  const [channel, setChannel] = useState<Channel>('whatsapp');
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const now = useNow(!!phone?.pendingCode);
 
@@ -38,7 +41,7 @@ export default function SettingsPage() {
     setBusy(true);
     setFormError(null);
     try {
-      await requestPhoneLink({ phone: number });
+      await requestPhoneLink({ phone: number, channel });
       setChanging(false);
     } catch (err) {
       setFormError(errorMessage(err));
@@ -68,7 +71,7 @@ export default function SettingsPage() {
             <h1 id="texts-title" className="text-h2 font-bold tracking-[-0.02em]">
               Punch in by text
             </h1>
-            <span className="text-small text-ink-2">iMessage, through Photon</span>
+            <span className="text-small text-ink-2">WhatsApp or iMessage, through Photon</span>
           </div>
 
           {!phone ? (
@@ -88,12 +91,12 @@ export default function SettingsPage() {
                 Linked
               </p>
               <p className="text-lead">
-                Your number ending in <span className="tabular font-bold">{phone.hint}</span> is linked. Text your
-                commands to
+                Your number ending in <span className="tabular font-bold">{phone.hint}</span> is linked on{' '}
+                {CHANNEL_NAME[phone.channel]}. Send your commands to
               </p>
               {phone.photonNumber && (
                 <a
-                  href={smsHref(phone.photonNumber)}
+                  href={chatHref(phone.channel, phone.photonNumber)}
                   className="tabular w-fit text-[40px] leading-[44px] font-bold tracking-[-0.03em] break-all text-primary underline decoration-1 underline-offset-[6px] hover:text-accent-ink"
                 >
                   {formatPhone(phone.photonNumber)}
@@ -123,9 +126,16 @@ export default function SettingsPage() {
             </div>
           ) : phone.pendingCode && phone.pendingCode.expiresAt > now && !changing ? (
             <div className="flex flex-col gap-4 border border-hair bg-surface p-6">
-              <p className="micro text-ink-2">From your number ending in {phone.pendingCode.hint}, text this to</p>
+              <p className="micro text-ink-2">
+                On {CHANNEL_NAME[phone.pendingCode.channel]}, from your number ending in {phone.pendingCode.hint}, send
+                this to
+              </p>
               <a
-                href={smsHref(phone.pendingCode.photonNumber, `LINK ${phone.pendingCode.code}`)}
+                href={chatHref(
+                  phone.pendingCode.channel,
+                  phone.pendingCode.photonNumber,
+                  `LINK ${phone.pendingCode.code}`,
+                )}
                 className="tabular w-fit text-h3 font-bold tracking-[-0.015em] break-all text-primary underline decoration-1 underline-offset-[4px] hover:text-accent-ink"
               >
                 {formatPhone(phone.pendingCode.photonNumber)}
@@ -134,9 +144,15 @@ export default function SettingsPage() {
                 LINK {phone.pendingCode.code}
               </p>
               <Button asChild variant="accent" size="lg" className="w-full sm:w-fit">
-                <a href={smsHref(phone.pendingCode.photonNumber, `LINK ${phone.pendingCode.code}`)}>
+                <a
+                  href={chatHref(
+                    phone.pendingCode.channel,
+                    phone.pendingCode.photonNumber,
+                    `LINK ${phone.pendingCode.code}`,
+                  )}
+                >
                   <Send aria-hidden />
-                  Open Messages with the code
+                  Open {phone.pendingCode.channel === 'whatsapp' ? 'WhatsApp' : 'Messages'} with the code
                 </a>
               </Button>
               <p className="text-body text-ink-2">
@@ -157,8 +173,36 @@ export default function SettingsPage() {
               )}
               <MessageSquareText className="size-8 stroke-[1.5] text-primary" aria-hidden />
               <p className="text-lead">
-                Link your phone once, then punch in and out by iMessage without opening the app.
+                Link your phone once, then punch in and out from a chat without opening the app.
               </p>
+              <div className="flex flex-col gap-2">
+                <span className="micro text-ink-2" id="channel-label">
+                  Send commands with
+                </span>
+                <div role="group" aria-labelledby="channel-label" className="flex gap-2">
+                  {(['whatsapp', 'imessage'] as const).map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={channel === c}
+                      onClick={() => setChannel(c)}
+                      className={cn(
+                        'h-10 border px-4 text-small font-bold transition-colors duration-(--dur-1) ease-(--ease)',
+                        channel === c
+                          ? 'border-ink bg-ink text-paper'
+                          : 'border-hair bg-surface text-ink hover:bg-wash',
+                      )}
+                    >
+                      {CHANNEL_NAME[c]}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-small text-ink-2">
+                  {channel === 'whatsapp'
+                    ? 'Works from any country.'
+                    : 'iPhone only. Send as iMessage (a blue bubble), not SMS.'}
+                </p>
+              </div>
               <div className="flex flex-col gap-2">
                 <Label htmlFor="phone">Your mobile number</Label>
                 <Input

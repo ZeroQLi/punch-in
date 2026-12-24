@@ -11,9 +11,11 @@ export default defineSchema({
     // The phone number (or iMessage handle) linked for text commands.
     // Never logged, never shown to groupmates, never sent to Sentry.
     phone: v.optional(v.string()),
-    // The shared Photon number assigned to this person, and its assignment id.
+    // The shared Photon number assigned to this person, its assignment id, and
+    // the channel it's on. Unset channel means iMessage (rows from before WhatsApp).
     photonNumber: v.optional(v.string()),
     photonAssignmentId: v.optional(v.string()),
+    photonChannel: v.optional(v.union(v.literal('imessage'), v.literal('whatsapp'))),
     // Last WorkOS membership sync, so page loads don't each trigger one.
     lastSyncedAt: v.optional(v.number()),
   })
@@ -91,6 +93,7 @@ export default defineSchema({
     handle: v.string(),
     photonNumber: v.string(),
     photonAssignmentId: v.string(),
+    channel: v.optional(v.union(v.literal('imessage'), v.literal('whatsapp'))),
   })
     .index('by_handle_code', ['handle', 'code'])
     .index('by_user', ['userId'])

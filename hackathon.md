@@ -2,7 +2,7 @@
 
 - **Project:** punchcard
 - **Event:** Build Break
-- **What it does:** A time clock for habits: punch in and out on the web or by iMessage, each month fills its own punch card, and friend groups see who is punched in live.
+- **What it does:** A time clock for habits: punch in and out on the web, by WhatsApp or by iMessage, each month fills its own punch card, and friend groups see who is punched in live.
 - **Live app:** https://punchin.zeroql.dev
 - **Repo:** https://github.com/ZeroQLi/punch-in
 - **Frontend:** Vercel
@@ -13,13 +13,13 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T12:54:40Z
+- **Last updated:** 2026-12-24T13:44:48Z
 
 ## Partner evidence
 
 - **Convex:** schema, punch in/out mutations, a scheduled 12-hour auto-stop, and the live group board query (`convex/schema.ts`, `convex/timer.ts`, `convex/lib/timer.ts`, `convex/groups.ts`)
 - **WorkOS:** AuthKit sign-in verified by Convex; groups are WorkOS Organizations with email invitations and owner/member roles through the Node SDK (`convex/auth.config.ts`, `convex/workos.ts`, `proxy.ts`)
-- **Photon:** iMessage text commands: a signed webhook runs punch in/out, and replies go back through the Photon API; each person gets a shared number assigned to their phone (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`)
+- **Photon:** WhatsApp and iMessage text commands: a signed webhook runs punch in/out, and replies go back through the Photon API; each person gets a shared number assigned to their phone (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`)
 - **Sentry:** browser and server error capture, tracing, and masked session replay, plus backend errors from Convex actions and the webhook, with phone numbers scrubbed; off until a DSN is set (`instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`, `convex/lib/sentry.ts`)
 
 ## Log
@@ -90,8 +90,17 @@ Finished punches can be trimmed or deleted, and the daily totals follow
 (`convex/timer.ts`, `components/PunchRow.tsx`). Groups get a shared weekly goal, shown
 as a strip of punch slots on the board (`convex/groups.ts`, `components/WeeklyGoal.tsx`).
 
-### 2026-12-24
+### 2026-12-24 - 6b81a1c
 Moved to its own address, https://punchin.zeroql.dev (a CNAME to Vercel; the old
 vercel.app address still works). The WorkOS sign-in redirect follows the new domain.
 The landing page now puts "Start your card" and "Try the demo" in the top bar, with a
 note pointing at the no-sign-in demo (`app/page.tsx`).
+
+### 2026-12-24
+Text commands now work over WhatsApp as well as iMessage. Photon's shared iMessage
+numbers only answer blue-bubble iMessages, which tripped up a first test from outside
+the US, so Settings now offers WhatsApp first: you get a shared WhatsApp number and a
+link that opens WhatsApp with the code typed in. Both channels go through the same
+signed webhook and reply API, and unlinking frees the right shared number
+(`convex/photonApi.ts`, `convex/messages.ts`, `app/settings/page.tsx`). Numbers typed
+with a leading 00 are accepted too.

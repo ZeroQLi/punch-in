@@ -14,6 +14,7 @@ import type * as habits from "../habits.js";
 import type * as heatmap from "../heatmap.js";
 import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_channel from "../lib/channel.js";
 import type * as lib_commands from "../lib/commands.js";
 import type * as lib_days from "../lib/days.js";
 import type * as lib_groupHabits from "../lib/groupHabits.js";
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   heatmap: typeof heatmap;
   http: typeof http;
   "lib/auth": typeof lib_auth;
+  "lib/channel": typeof lib_channel;
   "lib/commands": typeof lib_commands;
   "lib/days": typeof lib_days;
   "lib/groupHabits": typeof lib_groupHabits;

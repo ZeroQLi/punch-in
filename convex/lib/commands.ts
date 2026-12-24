@@ -35,7 +35,10 @@ export function normalizeHandle(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.includes('@')) return trimmed.toLowerCase();
   const digits = trimmed.replace(/[^\d+]/g, '');
-  return digits.startsWith('+') ? `+${digits.slice(1).replace(/\+/g, '')}` : digits;
+  if (digits.startsWith('+')) return `+${digits.slice(1).replace(/\+/g, '')}`;
+  // "00" is the international prefix outside North America: 00971... = +971...
+  if (digits.startsWith('00')) return `+${digits.slice(2)}`;
+  return digits;
 }
 
 export const HELP_TEXT =
