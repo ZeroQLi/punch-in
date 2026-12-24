@@ -2,7 +2,7 @@
 
 - **Project:** punchcard
 - **Event:** Build Break
-- **What it does:** A time clock for habits: punch in and out, every day's time fills a year-long punch card, and friend groups see who is punched in live.
+- **What it does:** A time clock for habits: punch in and out on the web or by iMessage, each month fills its own punch card, and friend groups see who is punched in live.
 - **Live app:** https://punch-in-theta.vercel.app
 - **Repo:** https://github.com/ZeroQLi/punch-in
 - **Frontend:** Vercel
