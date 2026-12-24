@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation } from 'convex/react';
 import { AlertTriangle, Check, MoreHorizontal } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
@@ -18,7 +20,7 @@ import {
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 
-type Habit = { _id: Id<'habits'>; name: string };
+type Habit = { _id: Id<'habits'>; name: string; groupId: Id<'groups'> | null };
 
 function FieldError({ id, message }: { id: string; message: string }) {
   return (
@@ -142,6 +144,7 @@ export function HabitList({
                     {selected && <Check className="size-4 stroke-[1.5] text-primary" />}
                   </span>
                   <span className={cn('flex-1 truncate', selected && 'font-bold')}>{habit.name}</span>
+                  {habit.groupId && <Badge variant="muted">Group</Badge>}
                   {running && (
                     <span className="flex items-center gap-2">
                       <span className="live-dot" aria-hidden />
@@ -156,18 +159,26 @@ export function HabitList({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-40">
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setEditingId(habit._id);
-                        setEditName(habit.name);
-                        setEditError(null);
-                      }}
-                    >
-                      Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuItem variant="destructive" onSelect={() => void onArchive(habit)}>
-                      Archive
-                    </DropdownMenuItem>
+                    {habit.groupId ? (
+                      <DropdownMenuItem asChild>
+                        <Link href={`/groups/${habit.groupId}`}>Open group board</Link>
+                      </DropdownMenuItem>
+                    ) : (
+                      <>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setEditingId(habit._id);
+                            setEditName(habit.name);
+                            setEditError(null);
+                          }}
+                        >
+                          Rename
+                        </DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" onSelect={() => void onArchive(habit)}>
+                          Archive
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </li>

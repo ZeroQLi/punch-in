@@ -79,12 +79,15 @@ export default function AppPage() {
               onPunchOut={() => void run(() => punchOut({}), 'Punched out. Today’s slot is updated.')}
             />
           ) : (
-            <section className="hatch flex flex-col items-start gap-4 border border-hair px-6 py-12">
-              <h2 className="bg-paper text-h2 font-bold tracking-[-0.02em]">Nothing on the clock yet.</h2>
-              <p className="bg-paper text-body text-ink-2">Add a habit, then punch in when you start.</p>
-              <Button variant="outline" onClick={() => document.getElementById(NEW_HABIT_INPUT)?.focus()}>
-                Add a habit
-              </Button>
+            <section className="hatch border border-hair p-4 sm:p-8">
+              {/* Text sits on a solid panel above the hatch, never on the lines. */}
+              <div className="flex w-fit max-w-full flex-col items-start gap-4 border border-hair bg-paper px-6 py-8 sm:px-8">
+                <h2 className="text-[40px] leading-[44px] font-bold tracking-[-0.025em]">Nothing on the clock yet.</h2>
+                <p className="text-lead text-ink-2">Add a habit, then punch in when you start.</p>
+                <Button variant="accent" size="lg" onClick={() => document.getElementById(NEW_HABIT_INPUT)?.focus()}>
+                  Add a habit
+                </Button>
+              </div>
             </section>
           )}
         </div>

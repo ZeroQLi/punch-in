@@ -29,7 +29,7 @@ export const list = query({
       .query('habits')
       .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id))
       .take(MAX_HABITS * 2);
-    return habits.filter((h) => !h.archived).map((h) => ({ _id: h._id, name: h.name }));
+    return habits.filter((h) => !h.archived).map((h) => ({ _id: h._id, name: h.name, groupId: h.groupId ?? null }));
   },
 });
 
@@ -64,6 +64,7 @@ export const rename = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const habit = await ownHabit(ctx, user, args.habitId);
+    if (habit.groupId) throw new ConvexError('This habit is named after its group. The group owner can rename the group.');
     const name = cleanName(args.name);
     const nameLower = name.toLowerCase();
     if (nameLower !== habit.nameLower) {
@@ -82,6 +83,7 @@ export const archive = mutation({
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const habit = await ownHabit(ctx, user, args.habitId);
+    if (habit.groupId) throw new ConvexError('This habit belongs to a group. Leave the group to remove it.');
     if (user.activeSessionId) {
       const session = await ctx.db.get('sessions', user.activeSessionId);
       if (session?.habitId === habit._id) await stopTimer(ctx, user, { endedAt: Date.now() });

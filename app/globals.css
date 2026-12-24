@@ -238,7 +238,8 @@
   text-transform: uppercase;
 }
 .hatch {
-  background: repeating-linear-gradient(var(--hatch-angle), var(--primary-40) 0 1px, transparent 1px 8px);
+  /* Empty states. The 40% tint was too loud behind text; §2.3 says drop to 20. */
+  background: repeating-linear-gradient(var(--hatch-angle), var(--primary-20) 0 1px, transparent 1px 8px);
 }
 .hatch-skeleton {
   /* §11 Loading: skeletons are the hatch at primary-20 */

@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useAction, useQuery } from 'convex/react';
-import { AlertTriangle, ArrowLeft, X } from 'lucide-react';
+import { useAction, useMutation, useQuery } from 'convex/react';
+import { AlertTriangle, ArrowLeft, LogIn, LogOut, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
@@ -23,6 +23,7 @@ type Member = {
   name: string;
   role: 'owner' | 'member';
   isYou: boolean;
+  habitId: Id<'habits'> | null;
   running: { habitName: string; startedAt: number } | null;
   days: { day: string; seconds: number }[];
 };
@@ -37,7 +38,19 @@ function FieldError({ id, message }: { id: string; message: string }) {
 }
 
 /** One member's card in the rack. */
-function RackCard({ member, now, today }: { member: Member; now: number; today: Date }) {
+function RackCard({
+  member,
+  now,
+  today,
+  onPunch,
+  busy,
+}: {
+  member: Member;
+  now: number;
+  today: Date;
+  onPunch?: () => void;
+  busy?: boolean;
+}) {
   return (
     <li className="flex flex-col gap-6 border border-hair bg-surface p-6">
       <div className="flex items-start justify-between gap-3">
@@ -61,6 +74,17 @@ function RackCard({ member, now, today }: { member: Member; now: number; today: 
           <span className="inline-block size-2 rounded-full bg-ink-2" aria-hidden />
           Off the clock
         </p>
+      )}
+      {onPunch && (
+        <Button
+          variant={member.running ? 'default' : 'accent'}
+          className="w-full sm:w-fit"
+          onClick={onPunch}
+          disabled={busy}
+        >
+          {member.running ? <LogOut aria-hidden /> : <LogIn aria-hidden />}
+          {member.running ? 'Punch out' : 'Punch in'}
+        </Button>
       )}
       <MonthCardSmall
         month={recentMonths(today, 1)[0]}
@@ -89,6 +113,9 @@ export default function GroupBoardPage() {
   const removeMember = useAction(api.workos.removeMember);
   const renameGroup = useAction(api.workos.renameGroup);
   const leaveGroup = useAction(api.workos.leaveGroup);
+  const punchIn = useMutation(api.timer.punchIn);
+  const punchOut = useMutation(api.timer.punchOut);
+  const [punching, setPunching] = useState(false);
 
   const [email, setEmail] = useState('');
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -164,6 +191,25 @@ export default function GroupBoardPage() {
     );
   }
 
+  async function punch(m: Member) {
+    if (!m.habitId) return;
+    setPunching(true);
+    try {
+      if (m.running) {
+        await punchOut({});
+        toast('Punched out.');
+      } else {
+        await punchIn({ habitId: m.habitId });
+        toast(`Punched in to ${board!.name}.`);
+      }
+    } catch (err) {
+      toast(errorMessage(err));
+    } finally {
+      setPunching(false);
+    }
+  }
+  const punchFor = (m: Member) => (m.isYou && m.habitId ? () => void punch(m) : undefined);
+
   const punchedIn = board.members.filter((m) => m.running);
   const offClock = board.members.filter((m) => !m.running);
 
@@ -178,6 +224,9 @@ export default function GroupBoardPage() {
               All groups
             </Link>
             <h1 className="text-h1 font-bold tracking-[-0.03em]">{board.name}</h1>
+            <p className="max-w-[60ch] text-body text-ink-2">
+              Everyone here has a {board.name} habit. Only time on that habit shows on this board.
+            </p>
           </div>
 
           <section aria-labelledby="in-title" className="flex flex-col gap-6">
@@ -194,7 +243,7 @@ export default function GroupBoardPage() {
             ) : (
               <ul className="grid gap-4 sm:grid-cols-2">
                 {punchedIn.map((m) => (
-                  <RackCard key={m.userId} member={m} now={now} today={today} />
+                  <RackCard key={m.userId} member={m} now={now} today={today} onPunch={punchFor(m)} busy={punching} />
                 ))}
               </ul>
             )}
@@ -209,7 +258,7 @@ export default function GroupBoardPage() {
             ) : (
               <ul className="grid gap-4 sm:grid-cols-2">
                 {offClock.map((m) => (
-                  <RackCard key={m.userId} member={m} now={now} today={today} />
+                  <RackCard key={m.userId} member={m} now={now} today={today} onPunch={punchFor(m)} busy={punching} />
                 ))}
               </ul>
             )}
@@ -334,10 +383,13 @@ export default function GroupBoardPage() {
                 <Button
                   variant="destructive"
                   onClick={() =>
-                    void act(async () => {
-                      await leaveGroup({ groupId });
-                      router.push('/groups');
-                    }, isOwner ? 'Group deleted.' : 'You left the group.')
+                    void act(
+                      async () => {
+                        await leaveGroup({ groupId });
+                        router.push('/groups');
+                      },
+                      isOwner ? 'Group deleted.' : 'You left the group.',
+                    )
                   }
                 >
                   {isOwner ? 'Yes, delete the group' : 'Yes, leave'}

@@ -2,6 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
 import { internalMutation, internalQuery, query, type QueryCtx } from './_generated/server';
 import { getUser } from './lib/auth';
+import { ensureGroupHabit, groupHabit, renameGroupHabit, unlinkGroupHabit } from './lib/groupHabits';
 
 // Reads and mirror writes for groups. Anything that talks to WorkOS lives in
 // convex/workos.ts (Node actions), which calls the internal functions here.
@@ -14,6 +15,17 @@ async function membership(ctx: QueryCtx, groupId: Id<'groups'>, userId: Id<'user
     .query('groupMembers')
     .withIndex('by_group_user', (q) => q.eq('groupId', groupId).eq('userId', userId))
     .unique();
+}
+
+/** The member's running session on their group habit, if any. */
+async function runningOnGroup(ctx: QueryCtx, groupId: Id<'groups'>, userId: Id<'users'>) {
+  const user = await ctx.db.get('users', userId);
+  if (!user?.activeSessionId) return null;
+  const session = await ctx.db.get('sessions', user.activeSessionId);
+  if (!session || session.endedAt !== undefined) return null;
+  const habit = await ctx.db.get('habits', session.habitId);
+  if (!habit || habit.groupId !== groupId) return null;
+  return { session, habit };
 }
 
 /** The caller and their membership, or null if they are not in the group. */
@@ -45,8 +57,7 @@ export const mine = query({
         .take(MAX_MEMBERS);
       let punchedIn = 0;
       for (const m of members) {
-        const u = await ctx.db.get('users', m.userId);
-        if (u?.activeSessionId) punchedIn++;
+        if (await runningOnGroup(ctx, group._id, m.userId)) punchedIn++;
       }
       out.push({ _id: group._id, name: group.name, role: row.role, memberCount: members.length, punchedIn });
     }
@@ -55,8 +66,9 @@ export const mine = query({
 });
 
 /**
- * The card rack: every member, what they're punched in to right now, and
- * their daily totals for the range the browser asks for (e.g. 12 weeks).
+ * The card rack: every member, whether they're punched in to the group's
+ * habit right now, and that habit's daily totals for the range asked for.
+ * Time on other habits never shows here.
  */
 export const board = query({
   args: { groupId: v.string(), from: v.string(), to: v.string() },
@@ -77,18 +89,15 @@ export const board = query({
     for (const row of rows) {
       const u = await ctx.db.get('users', row.userId);
       if (!u) continue;
-      let running: { habitName: string; startedAt: number } | null = null;
-      if (u.activeSessionId) {
-        const session = await ctx.db.get('sessions', u.activeSessionId);
-        if (session && session.endedAt === undefined) {
-          const habit = await ctx.db.get('habits', session.habitId);
-          running = { habitName: habit?.name ?? '', startedAt: session.startedAt };
-        }
-      }
-      const totals = await ctx.db
-        .query('dailyTotals')
-        .withIndex('by_user_day', (q) => q.eq('userId', u._id).gte('day', args.from).lte('day', args.to))
-        .take(2000);
+      const live = await runningOnGroup(ctx, groupId, u._id);
+      const running = live ? { habitName: live.habit.name, startedAt: live.session.startedAt } : null;
+      const habit = await groupHabit(ctx, groupId, u._id);
+      const totals = habit
+        ? await ctx.db
+            .query('dailyTotals')
+            .withIndex('by_habit_day', (q) => q.eq('habitId', habit._id).gte('day', args.from).lte('day', args.to))
+            .take(400)
+        : [];
       const byDay = new Map<string, number>();
       for (const t of totals) byDay.set(t.day, (byDay.get(t.day) ?? 0) + t.seconds);
       members.push({
@@ -96,6 +105,8 @@ export const board = query({
         name: u.name,
         role: row.role,
         isYou: u._id === user._id,
+        // Only your own habit id, so you can punch in from the board.
+        habitId: u._id === user._id ? (habit?._id ?? null) : null,
         running,
         days: [...byDay].map(([day, seconds]) => ({ day, seconds })),
       });
@@ -165,6 +176,7 @@ export const insertGroup = internalMutation({
       role: 'owner',
       workosMembershipId: args.workosMembershipId,
     });
+    await ensureGroupHabit(ctx, (await ctx.db.get('groups', groupId))!, args.userId);
     return groupId;
   },
 });
@@ -173,6 +185,11 @@ export const renameGroup = internalMutation({
   args: { groupId: v.id('groups'), name: v.string() },
   handler: async (ctx, args) => {
     await ctx.db.patch('groups', args.groupId, { name: args.name });
+    const members = await ctx.db
+      .query('groupMembers')
+      .withIndex('by_group_user', (q) => q.eq('groupId', args.groupId))
+      .take(MAX_MEMBERS);
+    for (const m of members) await renameGroupHabit(ctx, args.groupId, m.userId, args.name);
   },
 });
 
@@ -183,7 +200,10 @@ export const deleteGroup = internalMutation({
       .query('groupMembers')
       .withIndex('by_group_user', (q) => q.eq('groupId', args.groupId))
       .take(MAX_MEMBERS);
-    for (const row of members) await ctx.db.delete('groupMembers', row._id);
+    for (const row of members) {
+      await unlinkGroupHabit(ctx, args.groupId, row.userId);
+      await ctx.db.delete('groupMembers', row._id);
+    }
     const invites = await ctx.db
       .query('groupInvites')
       .withIndex('by_group_email', (q) => q.eq('groupId', args.groupId))
@@ -198,6 +218,7 @@ export const removeMember = internalMutation({
   handler: async (ctx, args) => {
     const row = await membership(ctx, args.groupId, args.userId);
     if (row) await ctx.db.delete('groupMembers', row._id);
+    await unlinkGroupHabit(ctx, args.groupId, args.userId);
   },
 });
 
@@ -255,6 +276,8 @@ export const applyMemberships = internalMutation({
           workosMembershipId: m.workosMembershipId,
         });
       }
+      // Joining (or already being in) a group means having its habit.
+      await ensureGroupHabit(ctx, group, args.userId);
       if (args.email) {
         const invite = await ctx.db
           .query('groupInvites')
@@ -268,7 +291,10 @@ export const applyMemberships = internalMutation({
       .withIndex('by_user', (q) => q.eq('userId', args.userId))
       .take(MAX_MEMBERS);
     for (const row of rows) {
-      if (!keep.has(row.groupId)) await ctx.db.delete('groupMembers', row._id);
+      if (!keep.has(row.groupId)) {
+        await ctx.db.delete('groupMembers', row._id);
+        await unlinkGroupHabit(ctx, row.groupId, args.userId);
+      }
     }
   },
 });

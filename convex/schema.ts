@@ -16,7 +16,12 @@ export default defineSchema({
     // Lowercased name, used for uniqueness and (later) text commands.
     nameLower: v.string(),
     archived: v.optional(v.boolean()),
-  }).index('by_user_nameLower', ['userId', 'nameLower']),
+    // Set when this habit is the user's habit for a group. Only time on this
+    // habit shows on that group's board.
+    groupId: v.optional(v.id('groups')),
+  })
+    .index('by_user_nameLower', ['userId', 'nameLower'])
+    .index('by_group_user', ['groupId', 'userId']),
 
   sessions: defineTable({
     userId: v.id('users'),

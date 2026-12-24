@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-23T12:57:00Z
+- **Last updated:** 2026-12-24T09:27:50Z
 
 ## Partner evidence
 
@@ -30,7 +30,7 @@ WorkOS tokens. A starter `numbers` table has a realtime query, mutation, and
 action (`convex/schema.ts`, `convex/myFunctions.ts`, `convex/auth.config.ts`,
 `app/`). No Git repo yet, so this date comes from file modification times.
 
-### 2026-12-23
+### 2026-12-23 - a69c024
 Replaced the template with punchcard. Habits get a punch in/out clock; one timer
 runs per user and a scheduled job stops it after 12 hours. Each stop splits time
 by local day, and every month gets its own punch card, newest first
@@ -39,3 +39,11 @@ are WorkOS Organizations: owners invite by email, roles come from WorkOS, and th
 card-rack board updates live as people punch in (`convex/workos.ts`,
 `convex/groups.ts`, `app/groups/`). Added Sentry, a shadcn/ui interface styled to the
 Quiet Manuals design system, and a new README. Runs on a local Convex backend only.
+
+### 2026-12-24
+Every group member now gets a habit named after the group as soon as they create
+or join it, so they can punch in straight away. The board only counts time on that
+habit: you show as punched in only while it runs, and your card on the board shows
+only its time. Members can punch in and out from their own card on the board
+(`convex/lib/groupHabits.ts`, `convex/groups.ts`, `app/groups/[id]/page.tsx`). Softened
+the empty-state hatch and moved its text onto a solid panel.

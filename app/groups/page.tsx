@@ -51,11 +51,13 @@ export default function GroupsPage() {
               <span className="sr-only">Loading groups</span>
             </div>
           ) : groups.length === 0 ? (
-            <div className="hatch flex flex-col items-start gap-2 border border-hair px-6 py-12">
-              <p className="bg-paper text-h3 font-bold tracking-[-0.015em]">No groups yet.</p>
-              <p className="bg-paper text-body text-ink-2">
-                Start one and invite friends by email. Invites you accept show up here.
-              </p>
+            <div className="hatch border border-hair p-4 sm:p-8">
+              <div className="flex w-fit max-w-full flex-col items-start gap-3 border border-hair bg-paper px-6 py-8 sm:px-8">
+                <p className="text-h2 font-bold tracking-[-0.02em]">No groups yet.</p>
+                <p className="text-lead text-ink-2">
+                  Start one and invite friends by email. Invites you accept show up here.
+                </p>
+              </div>
             </div>
           ) : (
             <ul className="flex flex-col divide-y divide-hair border-b border-hair">
