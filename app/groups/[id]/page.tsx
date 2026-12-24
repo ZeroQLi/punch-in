@@ -10,11 +10,12 @@ import { api } from '@/convex/_generated/api';
 import type { Id } from '@/convex/_generated/dataModel';
 import { AppHeader } from '@/components/AppHeader';
 import { MonthCardSmall } from '@/components/MonthCard';
+import { WeeklyGoal } from '@/components/WeeklyGoal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { clockTime, elapsed, monthsRange, recentMonths } from '@/lib/dates';
+import { clockTime, elapsed, minutesLabel, monthsRange, recentMonths, weekRange } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { useToday } from '@/lib/use-today';
 import { useNow } from '@/lib/use-now';
@@ -26,6 +27,7 @@ type Member = {
   isYou: boolean;
   habitId: Id<'habits'> | null;
   running: { habitName: string; startedAt: number } | null;
+  weekSeconds: number;
   days: { day: string; seconds: number }[];
 };
 
@@ -88,6 +90,7 @@ const RackCard = memo(function RackCard({
           {member.running ? 'Punch out' : 'Punch in'}
         </Button>
       )}
+      <p className="micro tabular text-ink-2">{minutesLabel(member.weekSeconds)} this week</p>
       <MonthCardSmall month={recentMonths(today, 1)[0]} byDay={byDay} today={today} label={member.name} />
     </li>
   );
@@ -103,9 +106,10 @@ export default function GroupBoardPage() {
   const router = useRouter();
   const me = useQuery(api.users.me);
   const today = useToday();
-  const range = useMemo(() => monthsRange(today, 1), [today]);
+  const range = useMemo(() => ({ ...monthsRange(today, 1), ...weekRange(today) }), [today]);
 
   const board = useQuery(api.groups.board, { groupId, ...range });
+  const setWeeklyGoal = useMutation(api.groups.setWeeklyGoal);
   const isOwner = board?.yourRole === 'owner';
   const invites = useQuery(api.groups.invites, isOwner ? { groupId } : 'skip');
 
@@ -262,6 +266,16 @@ export default function GroupBoardPage() {
               Everyone here has a {board.name} habit. Only time on that habit shows on this board.
             </p>
           </div>
+
+          <WeeklyGoal
+            goalMinutes={board.weeklyGoalMinutes}
+            weekSeconds={board.weekSeconds}
+            canEdit={isOwner}
+            onSave={async (minutes) => {
+              await setWeeklyGoal({ groupId, minutes });
+              toast(minutes === null ? 'Weekly goal cleared.' : 'Weekly goal set.');
+            }}
+          />
 
           <section aria-labelledby="in-title" className="flex flex-col gap-6">
             <div className="flex items-end justify-between border-b-2 border-ink pb-2">

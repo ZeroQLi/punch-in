@@ -7,7 +7,7 @@ import { daysInMonth, dayKey, recentMonths } from '@/lib/dates';
 // Made-up practice data for the landing page. Seeded, so every visitor sees
 // the same shape: patchy at first, a missed week in summer, steadier lately.
 
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let t = seed;
   return () => {
     t = (t + 0x6d2b79f5) | 0;
@@ -17,7 +17,7 @@ function seeded(seed: number) {
   };
 }
 
-function demoDays(today: Date) {
+export function demoDays(today: Date) {
   const rand = seeded(1207);
   const months = recentMonths(today, 12).reverse(); // oldest first
   const out = new Map<string, number>();

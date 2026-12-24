@@ -4,7 +4,7 @@ export default authkitMiddleware({
   eagerAuth: true,
   middlewareAuth: {
     enabled: true,
-    unauthenticatedPaths: ['/', '/sign-in', '/sign-up'],
+    unauthenticatedPaths: ['/', '/demo', '/sign-in', '/sign-up'],
   },
   redirectUri:
     process.env.VERCEL_ENV === 'preview'

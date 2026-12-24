@@ -9,8 +9,9 @@ import { Button } from '@/components/ui/button';
 import { HabitList } from '@/components/HabitList';
 import { MonthCards } from '@/components/MonthCards';
 import { PunchClock } from '@/components/PunchClock';
+import { PunchRow } from '@/components/PunchRow';
 import { AppHeader } from '@/components/AppHeader';
-import { clockTime, longDate, minutesLabel, monthsRange } from '@/lib/dates';
+import { monthsRange } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { useToday } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
@@ -166,27 +167,7 @@ export default function AppPage() {
           ) : (
             <ul className="flex flex-col divide-y divide-hair border-b border-hair">
               {punches.map((p) => (
-                <li key={p._id} className="flex flex-col gap-2 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-body font-bold">{habitName(p.habitId)}</span>
-                    <span className="tabular shrink-0 text-small text-ink-2">
-                      {p.endedAt ? minutesLabel((p.endedAt - p.startedAt) / 1000) : 'Running'}
-                    </span>
-                  </div>
-                  <div className="micro tabular flex flex-wrap items-center gap-2 text-ink-2">
-                    <span>{longDate(new Date(p.startedAt))}</span>
-                    <span className="border border-ink px-1.5 py-0.5 text-ink">IN {clockTime(p.startedAt)}</span>
-                    {p.endedAt ? (
-                      <span className="border border-ink px-1.5 py-0.5 text-ink">OUT {clockTime(p.endedAt)}</span>
-                    ) : (
-                      <span className="flex items-center gap-2 text-ink">
-                        <span className="live-dot" aria-hidden />
-                        On the clock
-                      </span>
-                    )}
-                    {p.autoStopped && <span>Stopped at 12 h</span>}
-                  </div>
-                </li>
+                <PunchRow key={p._id} punch={p} habitName={habitName(p.habitId)} />
               ))}
             </ul>
           )}

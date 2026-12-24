@@ -51,16 +51,31 @@ export async function stopTimer(
     await ctx.scheduler.cancel(session.autoStopId);
   }
 
-  for (const { day, seconds } of splitByDay(session.startedAt, endedAt, user.timezone)) {
+  await addToTotals(ctx, user, session.habitId, session.startedAt, endedAt, 1);
+  return { ...session, endedAt };
+}
+
+/**
+ * Add (sign 1) or remove (sign -1) the time between `start` and `end` from the
+ * habit's daily totals, split by the user's local days. Rows that reach zero
+ * are deleted.
+ */
+export async function addToTotals(
+  ctx: MutationCtx,
+  user: Doc<'users'>,
+  habitId: Id<'habits'>,
+  start: number,
+  end: number,
+  sign: 1 | -1,
+) {
+  for (const { day, seconds } of splitByDay(start, end, user.timezone)) {
     const existing = await ctx.db
       .query('dailyTotals')
-      .withIndex('by_habit_day', (q) => q.eq('habitId', session.habitId).eq('day', day))
+      .withIndex('by_habit_day', (q) => q.eq('habitId', habitId).eq('day', day))
       .unique();
-    if (existing) {
-      await ctx.db.patch('dailyTotals', existing._id, { seconds: existing.seconds + seconds });
-    } else {
-      await ctx.db.insert('dailyTotals', { userId: user._id, habitId: session.habitId, day, seconds });
-    }
+    const next = (existing?.seconds ?? 0) + sign * seconds;
+    if (existing && next <= 0) await ctx.db.delete('dailyTotals', existing._id);
+    else if (existing) await ctx.db.patch('dailyTotals', existing._id, { seconds: next });
+    else if (next > 0) await ctx.db.insert('dailyTotals', { userId: user._id, habitId, day, seconds: next });
   }
-  return { ...session, endedAt };
 }

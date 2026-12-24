@@ -6,6 +6,10 @@
 
 <sub>The cards in the screenshot are demo data. Nobody real practised that piano.</sub>
 
+**Live:** https://punch-in-theta.vercel.app
+
+**Try it without signing in:** https://punch-in-theta.vercel.app/demo
+
 ---
 
 ## The short version
@@ -15,6 +19,8 @@
 - **Forgot to stop?** The clock stops itself after 12 hours, so one bad night doesn't wreck your card.
 - **Text it in.** Link your phone once in Settings, then iMessage "start piano" or "stop". No app needed.
 - **Bring your friends.** Make a group, invite people by email, and see who's on the clock *right now*. When a friend punches in, their card jumps to "Punched in" on your screen with no refresh.
+- **Fix a punch.** Forgot to punch out? Trim the punch back to when you actually stopped, or delete it.
+- **Group goals.** Give your group a weekly target and watch the strip fill as everyone logs time.
 - **Piano, reading, gym, coding, whatever.** Up to 24 habits, each with its own card.
 
 ## Built for Build Break

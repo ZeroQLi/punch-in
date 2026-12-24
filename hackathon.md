@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T11:45:52Z
+- **Last updated:** 2026-12-24T12:05:47Z
 
 ## Partner evidence
 
@@ -73,7 +73,7 @@ sets the WorkOS redirect, CORS origin and homepage for the live address. The Pho
 webhook now points at production. Dev and production share one WorkOS environment,
 so dev no longer overwrites the homepage URL (`convex.json`).
 
-### 2026-12-24
+### 2026-12-24 - 75ccd3c
 Review and polish pass. A WorkOS membership sync that was already running can no
 longer undo a removal or wipe a new group's owner, and syncs run at most every two
 minutes (`convex/groups.ts`, `convex/workos.ts`, `convex/users.ts`). Strangers texting the
@@ -82,3 +82,10 @@ daily cron clears old webhook rows and expired codes (`convex/messages.ts`,
 `convex/photonApi.ts`, `convex/crons.ts`). On screen: today rolls over at midnight, no
 empty-state flashes while an account loads, busy states and confirms on group owner
 tools, and better keyboard, screen-reader and dark-mode contrast support.
+
+### 2026-12-24
+Three features. A public demo at `/demo` needs no sign-in: punch in to Reading in the
+browser and a made-up reading club board updates around you (`components/DemoApp.tsx`).
+Finished punches can be trimmed or deleted, and the daily totals follow
+(`convex/timer.ts`, `components/PunchRow.tsx`). Groups get a shared weekly goal, shown
+as a strip of punch slots on the board (`convex/groups.ts`, `components/WeeklyGoal.tsx`).

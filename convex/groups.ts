@@ -1,6 +1,6 @@
 import { ConvexError, v } from 'convex/values';
 import type { Doc, Id } from './_generated/dataModel';
-import { internalMutation, internalQuery, query, type QueryCtx } from './_generated/server';
+import { internalMutation, internalQuery, mutation, query, type QueryCtx } from './_generated/server';
 import { getUser } from './lib/auth';
 import { ensureGroupHabit, groupHabit, renameGroupHabit, unlinkGroupHabit } from './lib/groupHabits';
 
@@ -71,7 +71,14 @@ export const mine = query({
  * Time on other habits never shows here.
  */
 export const board = query({
-  args: { groupId: v.string(), from: v.string(), to: v.string() },
+  args: {
+    groupId: v.string(),
+    from: v.string(),
+    to: v.string(),
+    // This week (Monday to Sunday, in the viewer's time), for the weekly goal.
+    weekFrom: v.optional(v.string()),
+    weekTo: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     // The id comes from the URL, so a bad or foreign id just returns null.
     const groupId = ctx.db.normalizeId('groups', args.groupId);
@@ -101,6 +108,14 @@ export const board = query({
         : [];
       const byDay = new Map<string, number>();
       for (const t of totals) byDay.set(t.day, (byDay.get(t.day) ?? 0) + t.seconds);
+      let weekSeconds = 0;
+      if (habit && args.weekFrom && args.weekTo) {
+        const week = await ctx.db
+          .query('dailyTotals')
+          .withIndex('by_habit_day', (q) => q.eq('habitId', habit._id).gte('day', args.weekFrom!).lte('day', args.weekTo!))
+          .take(8);
+        weekSeconds = week.reduce((sum, t) => sum + t.seconds, 0);
+      }
       members.push({
         userId: u._id,
         name: u.name,
@@ -109,10 +124,34 @@ export const board = query({
         // Only your own habit id, so you can punch in from the board.
         habitId: u._id === user._id ? (habit?._id ?? null) : null,
         running,
+        weekSeconds,
         days: [...byDay].map(([day, seconds]) => ({ day, seconds })),
       });
     }
-    return { _id: group._id, name: group.name, yourRole: me.role, members };
+    return {
+      _id: group._id,
+      name: group.name,
+      yourRole: me.role,
+      weeklyGoalMinutes: group.weeklyGoalMinutes ?? null,
+      weekSeconds: members.reduce((sum, m) => sum + m.weekSeconds, 0),
+      members,
+    };
+  },
+});
+
+/** Owners set (or clear, with null) the group's weekly goal, in minutes. */
+export const setWeeklyGoal = mutation({
+  args: { groupId: v.id('groups'), minutes: v.union(v.number(), v.null()) },
+  handler: async (ctx, args) => {
+    const access = await memberOf(ctx, args.groupId);
+    if (!access) throw new ConvexError('You are not in this group.');
+    if (access.member.role !== 'owner') throw new ConvexError('Only the group owner can set the weekly goal.');
+    if (args.minutes !== null && (!Number.isFinite(args.minutes) || args.minutes < 60 || args.minutes > 500 * 60)) {
+      throw new ConvexError('Set a goal between 1 and 500 hours a week.');
+    }
+    await ctx.db.patch('groups', args.groupId, {
+      weeklyGoalMinutes: args.minutes === null ? undefined : Math.round(args.minutes),
+    });
   },
 });
 

@@ -79,7 +79,7 @@ export default async function Home() {
                   <a href="/sign-up">Start your card</a>
                 </Button>
                 <Button asChild variant="outline" size="lg">
-                  <a href="/sign-in">Sign in</a>
+                  <Link href="/demo">Try the demo</Link>
                 </Button>
               </>
             )}

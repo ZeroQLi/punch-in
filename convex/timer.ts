@@ -1,7 +1,8 @@
-import { v } from 'convex/values';
-import { internalMutation, mutation, query } from './_generated/server';
+import { ConvexError, v } from 'convex/values';
+import type { Doc, Id } from './_generated/dataModel';
+import { internalMutation, mutation, query, type MutationCtx } from './_generated/server';
 import { getUser, requireUser } from './lib/auth';
-import { MAX_SESSION_MS, startTimer, stopTimer } from './lib/timer';
+import { addToTotals, MAX_SESSION_MS, startTimer, stopTimer } from './lib/timer';
 
 export const punchIn = mutation({
   args: { habitId: v.id('habits') },
@@ -71,5 +72,43 @@ export const recentPunches = query({
         source: s.source,
         autoStopped: s.endedAt !== undefined && s.endedAt - s.startedAt >= MAX_SESSION_MS,
       }));
+  },
+});
+
+async function ownFinishedSession(ctx: MutationCtx, sessionId: Id<'sessions'>) {
+  const user = await requireUser(ctx);
+  const session = await ctx.db.get('sessions', sessionId);
+  if (!session || session.userId !== user._id) throw new ConvexError('That punch no longer exists.');
+  if (session.endedAt === undefined) throw new ConvexError('Punch out first, then fix this punch.');
+  return { user, session: session as Doc<'sessions'> & { endedAt: number } };
+}
+
+/**
+ * Fix a punch by trimming it: start later and/or end earlier. Only trimming,
+ * so a fix can never overlap another punch or add time that wasn't clocked.
+ */
+export const trimSession = mutation({
+  args: { sessionId: v.id('sessions'), startedAt: v.number(), endedAt: v.number() },
+  handler: async (ctx, args) => {
+    const { user, session } = await ownFinishedSession(ctx, args.sessionId);
+    if (args.startedAt < session.startedAt || args.endedAt > session.endedAt) {
+      throw new ConvexError('A fix can only shorten a punch: start later or end earlier.');
+    }
+    if (args.endedAt - args.startedAt < 60_000) {
+      throw new ConvexError('Keep at least one minute, or delete the punch instead.');
+    }
+    await addToTotals(ctx, user, session.habitId, session.startedAt, session.endedAt, -1);
+    await addToTotals(ctx, user, session.habitId, args.startedAt, args.endedAt, 1);
+    await ctx.db.patch('sessions', session._id, { startedAt: args.startedAt, endedAt: args.endedAt });
+  },
+});
+
+/** Remove a punch and its time from the card. */
+export const deleteSession = mutation({
+  args: { sessionId: v.id('sessions') },
+  handler: async (ctx, args) => {
+    const { user, session } = await ownFinishedSession(ctx, args.sessionId);
+    await addToTotals(ctx, user, session.habitId, session.startedAt, session.endedAt, -1);
+    await ctx.db.delete('sessions', session._id);
   },
 });

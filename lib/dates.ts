@@ -89,3 +89,10 @@ export function shortTotal(seconds: number): string {
   const rest = min % 60;
   return rest === 0 ? `${h}h` : `${h}h ${String(rest).padStart(2, '0')}m`;
 }
+
+/** This week, Monday to Sunday, as local "YYYY-MM-DD" keys. */
+export function weekRange(today: Date): { weekFrom: string; weekTo: string } {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  return { weekFrom: dayKey(start), weekTo: dayKey(end) };
+}

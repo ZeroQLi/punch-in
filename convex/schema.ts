@@ -60,6 +60,8 @@ export default defineSchema({
   groups: defineTable({
     workosOrgId: v.string(),
     name: v.string(),
+    // Shared goal for the group habit, Monday to Sunday. Unset means no goal.
+    weeklyGoalMinutes: v.optional(v.number()),
   }).index('by_workosOrgId', ['workosOrgId']),
 
   // Mirrors WorkOS organization memberships. WorkOS role "admin" = owner.
