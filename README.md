@@ -23,6 +23,8 @@
 - **Group goals.** Give your group a weekly target and watch the strip fill as everyone logs time.
 - **Piano, reading, gym, coding, whatever.** Up to 24 habits, each with its own card.
 
+![Text commands: start, stop, status, week and create, next to an example iMessage thread with punchcard](docs/text-commands.png)
+
 ## Built for Build Break
 
 punchcard is my entry for **[Build Break](https://buildbreak.sh)**, a weekly build challenge where you ship a new app in a week using its partner tools. This is week 2 (Dec 21 to 27, 2026).
@@ -44,6 +46,8 @@ The day-by-day build log is in [`hackathon.md`](hackathon.md).
 2. **Punch in.** A live timer starts, and an `IN 18:05` stamp shows when you started.
 3. **Punch out.** Your time is saved, split by day if you went past midnight, and today's slot on this month's card fills in.
 4. **Check the rack.** In a group, everyone's card sits in "Punched in" or "Off the clock", with their month so far underneath.
+
+![The demo: a Reading punch clock and December's card on the left, a made-up reading club's weekly goal and who's punched in on the right](docs/demo.png)
 
 ## Run it yourself
 
@@ -72,7 +76,6 @@ Other commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
 
 ## What it can't do yet
 
-- **It isn't online yet.** It only runs on your own machine for now.
 - **One timer at a time.** Punching in to a new habit punches you out of the old one.
 - **Groups max out at 50 people**, and only the owner can invite or remove people.
 

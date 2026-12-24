@@ -26,13 +26,33 @@ const STEPS = [
   },
 ];
 
+const COMMANDS = [
+  { text: 'start piano', does: 'Punch in to a habit.' },
+  { text: 'stop', does: 'Punch out. The reply says how long you were on the clock.' },
+  { text: 'status', does: 'What you are on right now, and today’s total.' },
+  { text: 'week', does: 'This week’s total, split by habit.' },
+  { text: 'create guitar', does: 'Add a new habit without opening the app.' },
+];
+
+// An example thread. The replies are word for word what the app sends.
+const THREAD = [
+  { from: 'you', text: 'start piano' },
+  { from: 'app', text: 'Punched in to Piano at 18:05.' },
+  { from: 'you', text: 'stop' },
+  { from: 'app', text: 'Punched out of Piano. 47 min on the clock.' },
+  { from: 'you', text: 'week' },
+  { from: 'app', text: 'This week: 4 h 20 min. Piano 2 h 50 min, Reading 1 h 30 min.' },
+  { from: 'you', text: 'create guitar' },
+  { from: 'app', text: 'Added guitar. Text "start guitar" to punch in.' },
+] as const;
+
 export default async function Home() {
   const { user } = await withAuth();
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-      {/* Band budget §4.3: nav 4 / hero 26 / gap 2 / info 8 / sign-off 2 */}
-      <section className="flex flex-col lg:grid lg:min-h-svh lg:grid-rows-[4fr_26fr_2fr_8fr_2fr]">
+      {/* Band budget §4.3: nav 4 / hero 26 / gap 2 / info and sign-off 8 */}
+      <section className="flex flex-col lg:grid lg:min-h-svh lg:grid-rows-[4fr_26fr_2fr_8fr]">
         <header className="flex h-14 items-center justify-between border-b border-hair lg:h-auto">
           <Wordmark />
           {user ? (
@@ -74,13 +94,12 @@ export default async function Home() {
           </div>
           <div className="border-t-2 border-ink pt-6">
             <DemoCard />
-            <p className="mt-3 text-small text-ink-2">Demo cards, newest month first. The habit and its times are made up.</p>
           </div>
         </div>
 
         <span className="hidden lg:block" />
 
-        <div className="flex flex-col justify-center gap-6 border-t border-hair py-8 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="flex flex-col gap-6 border-t border-hair py-8 md:flex-row-reverse md:items-center md:justify-between">
           <p className="max-w-[52ch] text-body">
             Track piano, reading, running or anything you want more time for. One habit or twenty, one card each.
           </p>
@@ -101,10 +120,7 @@ export default async function Home() {
               </>
             )}
           </div>
-        </div>
-
-        <footer className="micro flex items-center border-t border-hair py-4 text-ink-2 lg:py-0">
-          Built for Build Break, December 2026
+          <p className="micro text-ink-2">Built for Build Break, December 2026</p>
         </footer>
       </section>
 
@@ -127,6 +143,55 @@ export default async function Home() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section className="pb-16 lg:pb-24" aria-labelledby="text">
+        <div className="flex flex-col gap-2 border-b-2 border-ink pb-2 sm:flex-row sm:items-end sm:justify-between">
+          <h2 id="text" className="text-h2 font-bold tracking-[-0.02em]">
+            Use the app, or just text
+          </h2>
+          <p className="text-small text-ink-2">WhatsApp or iMessage, through Photon.</p>
+        </div>
+        <div className="grid gap-12 pt-8 lg:grid-cols-12 lg:gap-6">
+          <div className="flex flex-col gap-6 lg:col-span-6">
+            <p className="max-w-[52ch] text-lead text-ink-2">
+              Link your phone once in Settings and you get your own punchcard number. Text it from the piano bench and
+              your card, and your group’s board, update while you play.
+            </p>
+            <dl className="flex flex-col divide-y divide-hair border-y border-hair">
+              {COMMANDS.map((c) => (
+                <div key={c.text} className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
+                  <dt className="font-mono text-body font-medium">{c.text}</dt>
+                  <dd className="text-body text-ink-2">{c.does}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <figure className="flex flex-col border border-hair bg-surface lg:col-span-5 lg:col-start-8">
+            <figcaption className="flex flex-col items-center gap-1 border-b border-hair py-3">
+              <span className="text-body font-bold">punchcard</span>
+              <span className="text-small text-ink-2">iMessage</span>
+            </figcaption>
+            <ol className="flex flex-col gap-2 p-4 sm:p-6">
+              <li className="pb-2 text-center text-small text-ink-2">Today 18:05</li>
+              {THREAD.map((m, i) => (
+                <li
+                  key={i}
+                  className={
+                    m.from === 'you'
+                      ? 'max-w-[80%] self-end bg-primary px-3 py-2 text-body text-on-primary'
+                      : 'max-w-[80%] self-start border border-hair bg-wash px-3 py-2 text-body'
+                  }
+                >
+                  <span className="sr-only">{m.from === 'you' ? 'You: ' : 'punchcard: '}</span>
+                  {m.text}
+                </li>
+              ))}
+              <li className="self-end text-small text-ink-2">Delivered</li>
+            </ol>
+          </figure>
+        </div>
       </section>
     </div>
   );

@@ -20,7 +20,7 @@
 - **Convex:** schema, punch in/out mutations, a scheduled 12-hour auto-stop, and the live group board query (`convex/schema.ts`, `convex/timer.ts`, `convex/lib/timer.ts`, `convex/groups.ts`)
 - **WorkOS:** AuthKit sign-in verified by Convex; groups are WorkOS Organizations with email invitations and owner/member roles through the Node SDK (`convex/auth.config.ts`, `convex/workos.ts`, `proxy.ts`)
 - **Photon:** WhatsApp and iMessage text commands: a signed webhook runs punch in/out, and replies go back through the Photon API; each person gets a shared number assigned to their phone (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`)
-- **Sentry:** browser and server error capture, tracing, and masked session replay, plus backend errors from Convex actions and the webhook, with phone numbers scrubbed; off until a DSN is set (`instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`, `convex/lib/sentry.ts`)
+- **Sentry:** browser and server error capture, tracing, and masked session replay, plus backend errors from Convex actions and the webhook, with phone numbers scrubbed; on in production (`instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`, `convex/lib/sentry.ts`)
 
 ## Log
 
@@ -105,7 +105,7 @@ signed webhook and reply API, and unlinking frees the right shared number
 (`convex/photonApi.ts`, `convex/messages.ts`, `app/settings/page.tsx`). Numbers typed
 with a leading 00 are accepted too.
 
-### 2026-12-24
+### 2026-12-24 - cac4f2e
 Two new text commands: "create guitar" adds a habit without opening the app (an
 archived habit of the same name comes back with its history), and "week" replies with
 this week's total, split by habit (`convex/lib/commands.ts`, `convex/messages.ts`,
@@ -113,3 +113,10 @@ this week's total, split by habit (`convex/lib/commands.ts`, `convex/messages.ts
 and the installed app's icon shows a minutes badge (`lib/use-live-title.ts`). Month
 cards hatch the days before you joined, so older months read as "Before you joined"
 instead of zero (`components/MonthCard.tsx`).
+
+### 2026-12-24
+Turned on Sentry in production: the browser and the Convex backend now report to the
+same project. The landing page gained a "Use the app, or just text" section listing the
+text commands beside an example iMessage thread, using the app's real replies
+(`app/page.tsx`). Fresh README screenshots of the landing page, the demo and the text
+section (`docs/`).
