@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { CornerRightUp } from 'lucide-react';
+import { CornerRightUp, Heart } from 'lucide-react';
 import { withAuth } from '@workos-inc/authkit-nextjs';
 import { Button } from '@/components/ui/button';
 import { DemoCard } from '@/components/DemoCard';
+import { WeeklyGoal } from '@/components/WeeklyGoal';
 import { Wordmark } from '@/components/Wordmark';
 
 const STEPS = [
@@ -45,6 +46,22 @@ const THREAD = [
   { from: 'you', text: 'create guitar' },
   { from: 'app', text: 'Added guitar. Text "start guitar" to punch in.' },
 ] as const;
+
+const GROUP_FEATURES = [
+  { title: 'A live board', body: 'Everyone’s card sits in “Punched in” or “Off the clock”, and moves the moment they punch.' },
+  { title: 'One shared habit', body: 'Joining adds the group’s habit to your list, so you can punch in straight away.' },
+  { title: 'A weekly goal', body: 'The owner sets a target and the strip fills as everyone logs time.' },
+  { title: 'Invite by email', body: 'Owners invite and remove people. Anyone can leave.' },
+];
+
+// A made-up board for the landing page. Nobody here is real.
+const BOARD = [
+  { name: 'Maya', inAt: '17:58', week: '4 h 26 min' },
+  { name: 'You', inAt: '18:05', week: '2 h 50 min' },
+  { name: 'Sam', inAt: null, week: '2 h 55 min' },
+  { name: 'Ana', inAt: null, week: '1 h 41 min' },
+  { name: 'Leo', inAt: null, week: '42 min' },
+];
 
 export default async function Home() {
   const { user } = await withAuth();
@@ -193,6 +210,113 @@ export default async function Home() {
           </figure>
         </div>
       </section>
+
+      <section className="pb-16 lg:pb-24" aria-labelledby="friends">
+        <div className="flex flex-col gap-2 border-b-2 border-ink pb-2 sm:flex-row sm:items-end sm:justify-between">
+          <h2 id="friends" className="text-h2 font-bold tracking-[-0.02em]">
+            Bring your friends
+          </h2>
+          <p className="text-small text-ink-2">Solo works too. Groups are better.</p>
+        </div>
+        <div className="grid gap-12 pt-8 lg:grid-cols-12 lg:gap-6">
+          <div className="flex flex-col gap-6 lg:order-2 lg:col-span-6 lg:col-start-7">
+            <p className="max-w-[52ch] text-lead text-ink-2">
+              Make a group for your band, your study club or your running crew. Everyone’s time lands on one board, live,
+              with no refresh.
+            </p>
+            <dl className="flex flex-col divide-y divide-hair border-y border-hair">
+              {GROUP_FEATURES.map((f) => (
+                <div key={f.title} className="grid gap-1 py-3 sm:grid-cols-[12rem_1fr] sm:gap-4">
+                  <dt className="text-body font-bold">{f.title}</dt>
+                  <dd className="text-body text-ink-2">{f.body}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <figure className="flex flex-col gap-6 border border-hair bg-surface p-4 sm:p-6 lg:order-1 lg:col-span-5">
+            <figcaption className="flex items-end justify-between gap-4">
+              <span className="text-h3 font-bold tracking-[-0.015em]">Reading club</span>
+              <span className="text-small text-ink-2">Made-up group</span>
+            </figcaption>
+            <WeeklyGoal goalMinutes={15 * 60} weekSeconds={12 * 3600 + 34 * 60} canEdit={false} />
+            <div className="flex flex-col gap-2">
+              <div className="flex items-end justify-between border-b-2 border-ink pb-2">
+                <span className="text-body font-bold">Punched in</span>
+                <span className="tabular text-small text-ink-2">2 of 5</span>
+              </div>
+              <ul className="flex flex-col divide-y divide-hair">
+                {BOARD.map((p) => (
+                  <li key={p.name} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                    <span className="flex items-center gap-3">
+                      {p.inAt ? (
+                        <span className="live-dot shrink-0" aria-hidden />
+                      ) : (
+                        <span className="inline-block size-2 shrink-0 rounded-full bg-ink-2" aria-hidden />
+                      )}
+                      <span className="text-body font-bold">{p.name}</span>
+                    </span>
+                    <span className="flex flex-col items-end">
+                      <span className="text-body">{p.inAt ? 'On the clock' : 'Off the clock'}</span>
+                      <span className="micro tabular text-ink-2">
+                        {p.inAt ? `IN ${p.inAt}, ` : ''}
+                        {p.week} this week
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="start"
+        className="flex flex-col gap-6 border-t-2 border-ink py-16 md:flex-row md:items-end md:justify-between lg:py-24"
+      >
+        <div className="flex flex-col gap-3">
+          <h2 id="start" className="text-h1 font-bold tracking-[-0.03em]">
+            Start your card.
+          </h2>
+          <p className="max-w-[48ch] text-lead text-ink-2">
+            Free, and it takes a minute. Not sure yet? The demo needs no sign-in.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {user ? (
+            <Button asChild variant="accent" size="lg">
+              <Link href="/app">Open your card</Link>
+            </Button>
+          ) : (
+            <>
+              <Button asChild variant="accent" size="lg">
+                <a href="/sign-up">Start your card</a>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link href="/demo">Try the demo</Link>
+              </Button>
+            </>
+          )}
+        </div>
+      </section>
+
+      <footer className="flex flex-col gap-2 border-t border-hair py-6 text-small text-ink-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-center gap-1.5">
+          Made with
+          <Heart className="size-4 fill-accent stroke-[1.5] text-accent" aria-label="love" role="img" />
+          and a whole lot of coffee.
+        </p>
+        <p>
+          <a href="https://github.com/ZeroQLi" className="font-bold text-ink underline-offset-4 hover:underline">
+            ZeroQL
+          </a>{' '}
+          for{' '}
+          <a href="https://buildbreak.sh" className="font-bold text-ink underline-offset-4 hover:underline">
+            #buildbreak
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

@@ -114,9 +114,15 @@ and the installed app's icon shows a minutes badge (`lib/use-live-title.ts`). Mo
 cards hatch the days before you joined, so older months read as "Before you joined"
 instead of zero (`components/MonthCard.tsx`).
 
-### 2026-12-24
+### 2026-12-24 - 8e17d62
 Turned on Sentry in production: the browser and the Convex backend now report to the
 same project. The landing page gained a "Use the app, or just text" section listing the
 text commands beside an example iMessage thread, using the app's real replies
 (`app/page.tsx`). Fresh README screenshots of the landing page, the demo and the text
 section (`docs/`).
+
+### 2026-12-24
+The landing page now shows every main feature without signing in: a "Bring your
+friends" section with a made-up group board (live list, weekly goal strip, shared
+habit, email invites), a closing "Start your card" strip, and a footer
+(`app/page.tsx`).
