@@ -14,6 +14,8 @@ export default defineSchema({
     // The shared Photon number assigned to this person, and its assignment id.
     photonNumber: v.optional(v.string()),
     photonAssignmentId: v.optional(v.string()),
+    // Last WorkOS membership sync, so page loads don't each trigger one.
+    lastSyncedAt: v.optional(v.number()),
   })
     .index('by_workosId', ['workosId'])
     .index('by_phone', ['phone']),
@@ -29,6 +31,8 @@ export default defineSchema({
     groupId: v.optional(v.id('groups')),
   })
     .index('by_user_nameLower', ['userId', 'nameLower'])
+    // Active habits are stored with `archived` unset.
+    .index('by_user_archived', ['userId', 'archived'])
     .index('by_group_user', ['groupId', 'userId']),
 
   sessions: defineTable({
@@ -86,8 +90,15 @@ export default defineSchema({
     photonNumber: v.string(),
     photonAssignmentId: v.string(),
   })
-    .index('by_code', ['code'])
-    .index('by_user', ['userId']),
+    .index('by_handle_code', ['handle', 'code'])
+    .index('by_user', ['userId'])
+    .index('by_expiresAt', ['expiresAt']),
+
+  // Memberships just removed in WorkOS. A membership sync that started before
+  // the removal must not add the row back. Cleared daily.
+  removedMemberships: defineTable({
+    workosMembershipId: v.string(),
+  }).index('by_workosMembershipId', ['workosMembershipId']),
 
   // Photon message ids already handled, so retries never punch twice.
   // Stores no phone number and no message text.

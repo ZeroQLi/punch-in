@@ -1,29 +1,19 @@
-import { HOUR, RateLimiter } from '@convex-dev/rate-limiter';
 import { v } from 'convex/values';
-import { components, internal } from './_generated/api';
+import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { env, internalMutation, query, type MutationCtx } from './_generated/server';
 import { getUser } from './lib/auth';
 import { HELP_TEXT, normalizeHandle, parseCommand } from './lib/commands';
 import { clockTimeIn, dayKey, durationLabel, splitByDay } from './lib/days';
+import { activeHabits, habitNamed } from './lib/habitList';
+import { rateLimiter } from './lib/limits';
 import { startTimer, stopTimer } from './lib/timer';
 
 // Text commands through Photon. The webhook (convex/http.ts) verifies the
-// signature and calls handleInbound; replies go out from convex/photon.ts.
+// signature and calls handleInbound; replies go out from convex/photonApi.ts.
 // Budget guards: one reply per text, per-number and daily caps, an off switch.
 
-const DAY = 24 * HOUR;
 const LINK_CODE_TTL_MS = 15 * 60 * 1000;
-export const DAILY_REPLY_CAP = 50;
-
-const rateLimiter = new RateLimiter(components.rateLimiter, {
-  // Each linked number: 10 texts an hour, then silence.
-  perSender: { kind: 'token bucket', rate: 10, period: HOUR, capacity: 10 },
-  // Unlinked numbers share one small daily allowance, so strangers can't run up costs.
-  unknownSenders: { kind: 'fixed window', rate: 20, period: DAY },
-  // Every outgoing reply, across everyone.
-  repliesPerDay: { kind: 'fixed window', rate: DAILY_REPLY_CAP, period: DAY },
-});
 
 // ── From the web app ───────────────────────────────────────────────────────
 
@@ -53,11 +43,18 @@ export const myPhone = query({
 export const savePendingLink = internalMutation({
   args: { userId: v.id('users'), handle: v.string(), photonNumber: v.string(), photonAssignmentId: v.string() },
   handler: async (ctx, args) => {
+    const user = await ctx.db.get('users', args.userId);
     const old = await ctx.db
       .query('phoneLinks')
       .withIndex('by_user', (q) => q.eq('userId', args.userId))
       .take(5);
-    for (const row of old) await ctx.db.delete('phoneLinks', row._id);
+    for (const row of old) {
+      // A replaced, never-used assignment goes back to the shared pool.
+      if (row.photonAssignmentId !== args.photonAssignmentId && row.photonAssignmentId !== user?.photonAssignmentId) {
+        await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, { assignmentId: row.photonAssignmentId });
+      }
+      await ctx.db.delete('phoneLinks', row._id);
+    }
     const bytes = new Uint32Array(1);
     crypto.getRandomValues(bytes);
     const code = String(100000 + (bytes[0] % 900000));
@@ -107,23 +104,15 @@ async function runCommand(ctx: MutationCtx, user: Doc<'users'>, text: string): P
   const command = parseCommand(text);
   switch (command.kind) {
     case 'link':
-      return 'This number is already linked to punchcard.';
+      // Moving this number to another account: the code proves the new owner asked.
+      return (await linkWithCode(ctx, user.phone ?? '', command.code)) ?? 'This number is already linked to punchcard.';
     case 'help':
     case 'unknown':
       return HELP_TEXT;
     case 'start': {
-      const habit = await ctx.db
-        .query('habits')
-        .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id).eq('nameLower', command.habit.toLowerCase()))
-        .first();
+      const habit = await habitNamed(ctx, user._id, command.habit);
       if (!habit || habit.archived) {
-        const all = (
-          await ctx.db
-            .query('habits')
-            .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id))
-            .take(24)
-        ).filter((h) => !h.archived);
-        const names = all.map((h) => h.name).join(', ');
+        const names = (await activeHabits(ctx, user._id)).map((h) => h.name).join(', ');
         return names
           ? `No habit called "${command.habit}". Yours: ${names}.`
           : 'You have no habits yet. Add one in the app first.';
@@ -181,8 +170,18 @@ export const handleInbound = internalMutation({
       if (!(await rateLimiter.limit(ctx, 'perSender', { key: handle })).ok) return;
       reply = await runCommand(ctx, user, args.text);
     } else {
+      // Strangers: a few tries per number, one shared ceiling, and the how-to-link
+      // explanation at most once a day per number. Nobody can block linking for others.
+      if (!(await rateLimiter.limit(ctx, 'unknownPerSender', { key: handle })).ok) return;
       if (!(await rateLimiter.limit(ctx, 'unknownSenders')).ok) return;
-      reply = await linkOrExplain(ctx, handle, args.text);
+      const command = parseCommand(args.text);
+      if (command.kind === 'link') {
+        reply = (await linkWithCode(ctx, handle, command.code)) ?? 'That code did not work. Get a new one in Settings and try again.';
+      } else if ((await rateLimiter.limit(ctx, 'unknownExplain', { key: handle })).ok) {
+        reply = 'This number is not linked to punchcard yet. Open Settings in the app to link it.';
+      } else {
+        reply = null;
+      }
     }
 
     if (!reply) return;
@@ -197,19 +196,19 @@ export const handleInbound = internalMutation({
   },
 });
 
-async function linkOrExplain(ctx: MutationCtx, handle: string, text: string): Promise<string> {
-  const command = parseCommand(text);
-  if (command.kind !== 'link') {
-    return 'This number is not linked to punchcard yet. Open Settings in the app to get a link code.';
-  }
+/**
+ * Link `handle` to whoever requested this code from it. Returns the reply, or
+ * null if there is no matching, unexpired code for this number.
+ */
+async function linkWithCode(ctx: MutationCtx, handle: string, code: string): Promise<string | null> {
+  if (!handle) return null;
+  // The code must arrive from the same number it was issued for.
   const link = await ctx.db
     .query('phoneLinks')
-    .withIndex('by_code', (q) => q.eq('code', command.code))
+    .withIndex('by_handle_code', (q) => q.eq('handle', handle).eq('code', code))
     .first();
-  // The code must arrive from the same number it was issued for.
-  if (!link || link.expiresAt < Date.now() || link.handle !== handle) {
-    return 'That code did not work. Get a new one in Settings and try again.';
-  }
+  if (!link || link.expiresAt < Date.now()) return null;
+
   // A number belongs to one account: take it off any other account first.
   const previous = await ctx.db
     .query('users')
@@ -217,6 +216,11 @@ async function linkOrExplain(ctx: MutationCtx, handle: string, text: string): Pr
     .take(5);
   for (const u of previous) {
     await ctx.db.patch('users', u._id, { phone: undefined, photonNumber: undefined, photonAssignmentId: undefined });
+  }
+  // The new owner's old number, if they had one, frees its shared assignment.
+  const owner = await ctx.db.get('users', link.userId);
+  if (owner?.photonAssignmentId && owner.photonAssignmentId !== link.photonAssignmentId) {
+    await ctx.scheduler.runAfter(0, internal.photonApi.releaseAssignment, { assignmentId: owner.photonAssignmentId });
   }
   await ctx.db.patch('users', link.userId, {
     phone: handle,

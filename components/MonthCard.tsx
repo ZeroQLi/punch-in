@@ -117,6 +117,16 @@ export function MonthCardLarge({ month, byDay, today, label }: Props) {
         >
           <Slots month={month} byDay={byDay} today={today} size="lg" />
         </div>
+        {/* Keyboard and screen-reader users get every punched day, not just the total. */}
+        <ul className="sr-only">
+          {daysInMonth(month)
+            .filter((d) => (byDay.get(dayKey(d)) ?? 0) > 0)
+            .map((d) => (
+              <li key={dayKey(d)}>
+                {longDate(d)}: {minutesLabel(byDay.get(dayKey(d)) ?? 0)}
+              </li>
+            ))}
+        </ul>
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-hair px-4 py-3 sm:px-6">
         <p className="min-h-5 text-small text-ink-2" aria-live="polite">

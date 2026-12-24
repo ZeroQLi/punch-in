@@ -2,6 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
 import { action, env, internalAction, type ActionCtx } from './_generated/server';
 import { normalizeHandle } from './lib/commands';
+import { rateLimiter } from './lib/limits';
 import { reportError } from './lib/sentry';
 
 // Photon Beta REST API (https://api.photon.codes/v1). On the Free plan iMessage
@@ -81,6 +82,9 @@ export const requestPhoneLink = action({
   args: { phone: v.string() },
   handler: async (ctx, args): Promise<{ code: string; expiresAt: number; photonNumber: string }> => {
     const user = await currentUser(ctx);
+    // Each request can take one of the plan's shared numbers, so keep them few.
+    const limit = await rateLimiter.limit(ctx, 'linkRequests', { key: user._id });
+    if (!limit.ok) throw new ConvexError('Too many link requests. Try again in an hour.');
     const handle = normalizeHandle(args.phone);
     const isPhone = /^\+\d{8,15}$/.test(handle);
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(handle);
@@ -109,12 +113,26 @@ export const unlinkPhone = action({
   handler: async (ctx) => {
     const user = await currentUser(ctx);
     const assignmentId = await ctx.runMutation(internal.messages.clearPhone, { userId: user._id });
-    if (!assignmentId) return;
-    try {
-      await photon(`/platforms/imessage/assignments/${assignmentId}`, { method: 'DELETE' });
-    } catch (error) {
-      await reportError(error, { where: 'photon.unlinkPhone' });
-    }
+    if (assignmentId) await release(assignmentId, 'photon.unlinkPhone');
+  },
+});
+
+/** Give a shared assignment back to the pool. A missing one is already free. */
+async function release(assignmentId: string, where: string) {
+  try {
+    const res = await photon(`/platforms/imessage/assignments/${assignmentId}`, { method: 'DELETE' });
+    if (!res.ok && res.status !== 404) throw new Error(`Photon release failed: HTTP ${res.status}`);
+  } catch (error) {
+    await reportError(error, { where });
+  }
+}
+
+/** Scheduled when a pending or previous assignment is no longer needed. */
+export const releaseAssignment = internalAction({
+  args: { assignmentId: v.string() },
+  handler: async (_ctx, args) => {
+    if (!env.PHOTON_PROJECT_ID || !env.PHOTON_API_KEY) return;
+    await release(args.assignmentId, 'photon.releaseAssignment');
   },
 });
 

@@ -71,11 +71,12 @@ export default function SettingsPage() {
             <span className="text-small text-ink-2">iMessage, through Photon</span>
           </div>
 
-          {phone === undefined ? (
+          {!phone ? (
+            // undefined while loading; null until your account row exists.
             <div role="status" className="hatch-skeleton h-48 border border-hair">
               <span className="sr-only">Loading</span>
             </div>
-          ) : phone === null ? null : !phone.configured ? (
+          ) : !phone.configured ? (
             <div className="flex flex-col gap-2 border border-hair bg-surface p-6">
               <p className="text-lead">Texting is not switched on for this copy of punchcard yet.</p>
               <p className="text-body text-ink-2">Everything else works as usual.</p>
@@ -93,7 +94,7 @@ export default function SettingsPage() {
               {phone.photonNumber && (
                 <a
                   href={smsHref(phone.photonNumber)}
-                  className="tabular w-fit text-[40px] leading-[44px] font-bold tracking-[-0.03em] break-all underline-offset-[6px] hover:underline"
+                  className="tabular w-fit text-[40px] leading-[44px] font-bold tracking-[-0.03em] break-all text-primary underline decoration-1 underline-offset-[6px] hover:text-accent-ink"
                 >
                   {formatPhone(phone.photonNumber)}
                 </a>
@@ -125,7 +126,7 @@ export default function SettingsPage() {
               <p className="micro text-ink-2">From your number ending in {phone.pendingCode.hint}, text this to</p>
               <a
                 href={smsHref(phone.pendingCode.photonNumber, `LINK ${phone.pendingCode.code}`)}
-                className="tabular w-fit text-h3 font-bold tracking-[-0.015em] break-all underline-offset-[4px] hover:underline"
+                className="tabular w-fit text-h3 font-bold tracking-[-0.015em] break-all text-primary underline decoration-1 underline-offset-[4px] hover:text-accent-ink"
               >
                 {formatPhone(phone.pendingCode.photonNumber)}
               </a>
@@ -148,6 +149,12 @@ export default function SettingsPage() {
             </div>
           ) : (
             <form onSubmit={onRequest} className="flex flex-col gap-4 border border-hair bg-surface p-6">
+              {phone.pendingCode && phone.pendingCode.expiresAt <= now && !changing && (
+                <p role="status" className="flex items-center gap-2 text-small text-accent-ink">
+                  <AlertTriangle className="size-4 shrink-0 stroke-[1.5]" aria-hidden />
+                  Your code expired at {clockTime(phone.pendingCode.expiresAt)}. Get a new one below.
+                </p>
+              )}
               <MessageSquareText className="size-8 stroke-[1.5] text-primary" aria-hidden />
               <p className="text-lead">
                 Link your phone once, then punch in and out by iMessage without opening the app.

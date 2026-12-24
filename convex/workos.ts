@@ -59,19 +59,27 @@ export const createGroup = action({
     if (!user) throw new ConvexError('Open your card once before creating a group.');
     const w = workos();
     const org = await call('create the group', () => w.organizations.createOrganization({ name }));
-    const membership = await call('add you to the group', () =>
-      w.userManagement.createOrganizationMembership({
-        organizationId: org.id,
-        userId: id.subject,
-        roleSlug: OWNER_ROLE,
-      }),
-    );
-    return await ctx.runMutation(internal.groups.insertGroup, {
-      workosOrgId: org.id,
-      name,
-      userId: user._id,
-      workosMembershipId: membership.id,
-    });
+    try {
+      const membership = await call('add you to the group', () =>
+        w.userManagement.createOrganizationMembership({
+          organizationId: org.id,
+          userId: id.subject,
+          roleSlug: OWNER_ROLE,
+        }),
+      );
+      return await ctx.runMutation(internal.groups.insertGroup, {
+        workosOrgId: org.id,
+        name,
+        userId: user._id,
+        workosMembershipId: membership.id,
+      });
+    } catch (error) {
+      // Don't leave an empty organization behind in WorkOS.
+      await w.organizations
+        .deleteOrganization(org.id)
+        .catch((e) => reportError(e, { where: 'workos.createGroup.cleanup' }));
+      throw error;
+    }
   },
 });
 
@@ -80,7 +88,9 @@ export const renameGroup = action({
   handler: async (ctx, args) => {
     const { group } = await ownerAccess(ctx, args.groupId);
     const name = cleanName(args.name);
-    await call('rename the group', () => workos().organizations.updateOrganization({ organization: group.workosOrgId, name }));
+    await call('rename the group', () =>
+      workos().organizations.updateOrganization({ organization: group.workosOrgId, name }),
+    );
     await ctx.runMutation(internal.groups.renameGroup, { groupId: group._id, name });
   },
 });
@@ -88,10 +98,12 @@ export const renameGroup = action({
 export const invite = action({
   args: { groupId: v.id('groups'), email: v.string() },
   handler: async (ctx, args) => {
-    const { id, group, members } = await ownerAccess(ctx, args.groupId);
+    const { id, group, members, pendingInvites } = await ownerAccess(ctx, args.groupId);
     const email = args.email.trim().toLowerCase();
     if (!EMAIL.test(email)) throw new ConvexError('Enter an email address like name@example.com.');
-    if (members.length >= 50) throw new ConvexError('A group can have up to 50 people.');
+    if (members.length + pendingInvites >= 50) {
+      throw new ConvexError('A group can have up to 50 people, counting pending invites.');
+    }
     const invitation = await call('send the invite', () =>
       workos().userManagement.sendInvitation({
         email,
@@ -159,24 +171,30 @@ export const syncUser = internalAction({
   handler: async (ctx, args) => {
     const user = await ctx.runQuery(internal.groups.userByWorkosId, { workosId: args.workosId });
     if (!user) return;
-    const w = workos();
-    const profile = await w.userManagement.getUser(args.workosId);
-    // Groupmates see a first name, never the full email address.
-    const name = profile.firstName?.trim() || profile.email.split('@')[0];
-    const list = await w.userManagement.listOrganizationMemberships({
-      userId: args.workosId,
-      statuses: ['active'],
-    });
-    const all = await list.autoPagination();
-    await ctx.runMutation(internal.groups.applyMemberships, {
-      userId: user._id,
-      name,
-      email: profile.email.toLowerCase(),
-      memberships: all.map((m) => ({
-        workosOrgId: m.organizationId,
-        workosMembershipId: m.id,
-        role: m.role.slug === OWNER_ROLE ? ('owner' as const) : ('member' as const),
-      })),
-    });
+    const fetchedAt = Date.now();
+    try {
+      const w = workos();
+      const profile = await w.userManagement.getUser(args.workosId);
+      // Groupmates see a first name, never the full email address.
+      const name = profile.firstName?.trim() || profile.email.split('@')[0];
+      const list = await w.userManagement.listOrganizationMemberships({
+        userId: args.workosId,
+        statuses: ['active'],
+      });
+      const all = await list.autoPagination();
+      await ctx.runMutation(internal.groups.applyMemberships, {
+        userId: user._id,
+        name,
+        fetchedAt,
+        email: profile.email.toLowerCase(),
+        memberships: all.map((m) => ({
+          workosOrgId: m.organizationId,
+          workosMembershipId: m.id,
+          role: m.role.slug === OWNER_ROLE ? ('owner' as const) : ('member' as const),
+        })),
+      });
+    } catch (error) {
+      await reportError(error, { where: 'workos.syncUser' });
+    }
   },
 });

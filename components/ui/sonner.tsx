@@ -7,6 +7,8 @@ const Toaster = (props: ToasterProps) => (
   <Sonner
     position="bottom-left"
     duration={4000}
+    // Phones: sit above the 64px tab bar and the home bar.
+    mobileOffset={{ bottom: 'calc(80px + env(safe-area-inset-bottom))' }}
     className="toaster group"
     style={
       {

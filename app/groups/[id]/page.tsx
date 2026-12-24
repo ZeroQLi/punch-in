@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useAction, useMutation, useQuery } from 'convex/react';
@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { clockTime, elapsed, monthsRange, recentMonths } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
+import { useToday } from '@/lib/use-today';
 import { useNow } from '@/lib/use-now';
 
 type Member = {
@@ -38,7 +39,7 @@ function FieldError({ id, message }: { id: string; message: string }) {
 }
 
 /** One member's card in the rack. */
-function RackCard({
+const RackCard = memo(function RackCard({
   member,
   now,
   today,
@@ -51,10 +52,11 @@ function RackCard({
   onPunch?: () => void;
   busy?: boolean;
 }) {
+  const byDay = useMemo(() => new Map(member.days.map((d) => [d.day, d.seconds])), [member.days]);
   return (
     <li className="flex flex-col gap-6 border border-hair bg-surface p-6">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="truncate text-h3 font-bold tracking-[-0.015em]">{member.name}</h3>
+        <h3 className="min-w-0 truncate text-h3 font-bold tracking-[-0.015em]">{member.name}</h3>
         <span className="flex shrink-0 gap-2">
           {member.isYou && <Badge variant="muted">You</Badge>}
           {member.role === 'owner' && <Badge>Owner</Badge>}
@@ -86,22 +88,21 @@ function RackCard({
           {member.running ? 'Punch out' : 'Punch in'}
         </Button>
       )}
-      <MonthCardSmall
-        month={recentMonths(today, 1)[0]}
-        byDay={new Map(member.days.map((d) => [d.day, d.seconds]))}
-        today={today}
-        label={member.name}
-      />
+      <MonthCardSmall month={recentMonths(today, 1)[0]} byDay={byDay} today={today} label={member.name} />
     </li>
   );
-}
+});
 
 export default function GroupBoardPage() {
   const params = useParams<{ id: string }>();
   const groupId = params.id as Id<'groups'>;
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const router = useRouter();
-  const [today] = useState(() => new Date());
+  const me = useQuery(api.users.me);
+  const today = useToday();
   const range = useMemo(() => monthsRange(today, 1), [today]);
 
   const board = useQuery(api.groups.board, { groupId, ...range });
@@ -143,24 +144,63 @@ export default function GroupBoardPage() {
 
   async function onRename(e: React.FormEvent) {
     e.preventDefault();
-    if (newName === null) return;
+    if (newName === null || busyKey) return;
     setRenameError(null);
+    setBusyKey('rename');
     try {
       await renameGroup({ groupId, name: newName });
       setNewName(null);
       toast('Group renamed.');
     } catch (err) {
       setRenameError(errorMessage(err));
+    } finally {
+      setBusyKey(null);
     }
   }
 
-  async function act(fn: () => Promise<unknown>, done: string) {
+  /** Run one slow owner action at a time; a second tap while busy does nothing. */
+  async function act(key: string, fn: () => Promise<unknown>, done: string) {
+    if (busyKey) return;
+    setBusyKey(key);
     try {
       await fn();
       toast(done);
     } catch (err) {
       toast(errorMessage(err));
+    } finally {
+      setBusyKey(null);
     }
+  }
+
+  async function onLeave() {
+    if (busyKey) return;
+    setBusyKey('leave');
+    setLeaving(true);
+    try {
+      await leaveGroup({ groupId });
+      toast(isOwner ? 'Group deleted.' : 'You left the group.');
+      router.replace('/groups');
+    } catch (err) {
+      setLeaving(false);
+      toast(errorMessage(err));
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  // While leaving, or before your account and memberships have synced (e.g.
+  // straight after accepting an invite), "not in your list" would be wrong.
+  if (leaving || board === undefined || (board === null && !me)) {
+    return (
+      <div className="app-page min-h-svh">
+        <AppHeader />
+        <main className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-12">
+          <div role="status" className="hatch-skeleton h-96 border border-hair">
+            <span className="sr-only">{leaving ? 'Leaving the group' : 'Loading the board'}</span>
+          </div>
+        </main>
+      </div>
+    );
   }
 
   if (board === null) {
@@ -168,24 +208,13 @@ export default function GroupBoardPage() {
       <div className="app-page min-h-svh">
         <AppHeader />
         <main className="mx-auto flex max-w-[1280px] flex-col items-start gap-4 px-5 py-12 sm:px-8 lg:px-12">
-          <h1 className="text-h2 font-bold tracking-[-0.02em]">This group is not on your rack.</h1>
-          <p className="text-body text-ink-2">It may have been deleted, or you are not a member of it.</p>
+          <h1 className="text-h2 font-bold tracking-[-0.02em]">This group is not in your list.</h1>
+          <p className="text-body text-ink-2">
+            It may have been deleted, or you are not a member of it. If you just accepted an invite, give it a minute.
+          </p>
           <Button asChild variant="outline">
             <Link href="/groups">See your groups</Link>
           </Button>
-        </main>
-      </div>
-    );
-  }
-
-  if (board === undefined) {
-    return (
-      <div className="app-page min-h-svh">
-        <AppHeader />
-        <main className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-12">
-          <div role="status" className="hatch-skeleton h-96 border border-hair">
-            <span className="sr-only">Loading the board</span>
-          </div>
         </main>
       </div>
     );
@@ -219,11 +248,16 @@ export default function GroupBoardPage() {
       <main className="mx-auto grid max-w-[1280px] gap-12 px-5 py-12 sm:px-8 lg:grid-cols-12 lg:gap-6 lg:px-12">
         <div className="flex flex-col gap-12 lg:col-span-8">
           <div className="flex flex-col gap-4">
-            <Link href="/groups" className="flex w-fit items-center gap-2 text-small text-ink-2 hover:text-ink">
+            <Link
+              href="/groups"
+              className="flex min-h-10 w-fit items-center gap-2 text-small text-ink-2 hover:text-ink"
+            >
               <ArrowLeft className="size-4 stroke-[1.5]" aria-hidden />
               All groups
             </Link>
-            <h1 className="text-h1 font-bold tracking-[-0.03em]">{board.name}</h1>
+            <h1 className="min-w-0 text-[40px] leading-[44px] font-bold tracking-[-0.03em] break-words sm:text-h1">
+              {board.name}
+            </h1>
             <p className="max-w-[60ch] text-body text-ink-2">
               Everyone here has a {board.name} habit. Only time on that habit shows on this board.
             </p>
@@ -258,7 +292,8 @@ export default function GroupBoardPage() {
             ) : (
               <ul className="grid gap-4 sm:grid-cols-2">
                 {offClock.map((m) => (
-                  <RackCard key={m.userId} member={m} now={now} today={today} onPunch={punchFor(m)} busy={punching} />
+                  // Off-clock cards don't tick, so they don't need the live clock.
+                  <RackCard key={m.userId} member={m} now={0} today={today} onPunch={punchFor(m)} busy={punching} />
                 ))}
               </ul>
             )}
@@ -309,7 +344,10 @@ export default function GroupBoardPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Cancel invite for ${inv.email}`}
-                        onClick={() => void act(() => revokeInvite({ inviteId: inv._id }), 'Invite cancelled.')}
+                        disabled={!!busyKey}
+                        onClick={() =>
+                          void act(`revoke-${inv._id}`, () => revokeInvite({ inviteId: inv._id }), 'Invite cancelled.')
+                        }
                       >
                         <X aria-hidden />
                       </Button>
@@ -332,17 +370,32 @@ export default function GroupBoardPage() {
                     {m.role === 'owner' && <Badge>Owner</Badge>}
                     {m.isYou && <Badge variant="muted">You</Badge>}
                   </span>
-                  {isOwner && !m.isYou && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        void act(() => removeMember({ groupId, userId: m.userId }), `${m.name} removed from the group.`)
-                      }
-                    >
-                      Remove
-                    </Button>
-                  )}
+                  {isOwner &&
+                    !m.isYou &&
+                    (confirmRemove === m.userId ? (
+                      <span className="flex shrink-0 gap-1">
+                        <Button
+                          variant="destructive"
+                          disabled={!!busyKey}
+                          onClick={() =>
+                            void act(
+                              `remove-${m.userId}`,
+                              () => removeMember({ groupId, userId: m.userId }),
+                              `${m.name} removed from the group.`,
+                            ).then(() => setConfirmRemove(null))
+                          }
+                        >
+                          {busyKey === `remove-${m.userId}` ? 'Removing' : 'Remove'}
+                        </Button>
+                        <Button variant="ghost" onClick={() => setConfirmRemove(null)}>
+                          Keep
+                        </Button>
+                      </span>
+                    ) : (
+                      <Button variant="ghost" disabled={!!busyKey} onClick={() => setConfirmRemove(m.userId)}>
+                        Remove
+                      </Button>
+                    ))}
                 </li>
               ))}
             </ul>
@@ -370,7 +423,9 @@ export default function GroupBoardPage() {
                       aria-invalid={!!renameError}
                       aria-describedby={renameError ? 'rename-error' : undefined}
                     />
-                    <Button type="submit">Save</Button>
+                    <Button type="submit" disabled={busyKey === 'rename'}>
+                      {busyKey === 'rename' ? 'Saving' : 'Save'}
+                    </Button>
                     <Button type="button" variant="ghost" onClick={() => setNewName(null)}>
                       Cancel
                     </Button>
@@ -380,18 +435,7 @@ export default function GroupBoardPage() {
               ))}
             {confirmDelete ? (
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="destructive"
-                  onClick={() =>
-                    void act(
-                      async () => {
-                        await leaveGroup({ groupId });
-                        router.push('/groups');
-                      },
-                      isOwner ? 'Group deleted.' : 'You left the group.',
-                    )
-                  }
-                >
+                <Button variant="destructive" disabled={!!busyKey} onClick={() => void onLeave()}>
                   {isOwner ? 'Yes, delete the group' : 'Yes, leave'}
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
@@ -399,11 +443,16 @@ export default function GroupBoardPage() {
                 </Button>
               </div>
             ) : (
-              <Button variant="destructive" className="w-fit" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="destructive"
+                className="w-fit"
+                disabled={isOwner && board.members.length > 1}
+                onClick={() => setConfirmDelete(true)}
+              >
                 {isOwner ? 'Delete group' : 'Leave group'}
               </Button>
             )}
-            {isOwner && (
+            {isOwner && board.members.length > 1 && (
               <p className="text-small text-ink-2">You can delete the group once you are the only person in it.</p>
             )}
           </section>

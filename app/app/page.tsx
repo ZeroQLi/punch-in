@@ -12,6 +12,7 @@ import { PunchClock } from '@/components/PunchClock';
 import { AppHeader } from '@/components/AppHeader';
 import { clockTime, longDate, minutesLabel, monthsRange } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
+import { useToday } from '@/lib/use-today';
 import { cn } from '@/lib/utils';
 
 const NEW_HABIT_INPUT = 'new-habit';
@@ -26,14 +27,11 @@ export default function AppPage() {
   const [picked, setPicked] = useState<Id<'habits'> | null>(null);
   const [scope, setScope] = useState<'habit' | 'all'>('habit');
   const [busy, setBusy] = useState(false);
-  const [today] = useState(() => new Date());
+  const today = useToday();
   const range = useMemo(() => monthsRange(today, 12), [today]);
 
-  const selectedId =
-    (picked && habits?.some((h) => h._id === picked) ? picked : null) ??
-    (current?.habitId as Id<'habits'> | undefined) ??
-    habits?.[0]?._id ??
-    null;
+  const inList = (id: string | undefined | null) => (id && habits?.some((h) => h._id === id) ? (id as Id<'habits'>) : null);
+  const selectedId = inList(picked) ?? inList(current?.habitId) ?? habits?.[0]?._id ?? null;
   const selected = habits?.find((h) => h._id === selectedId) ?? null;
 
   const days = useQuery(
@@ -54,7 +52,8 @@ export default function AppPage() {
     }
   }
 
-  const loading = me === undefined || habits === undefined || current === undefined;
+  // `me` is null until the first ensureUser lands: still loading, not "empty".
+  const loading = !me || habits === undefined || current === undefined;
   const habitName = (id: string) => habits?.find((h) => h._id === id)?.name ?? 'Archived habit';
 
   return (

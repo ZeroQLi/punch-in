@@ -35,12 +35,12 @@ async function freeName(ctx: MutationCtx, userId: Id<'users'>, base: string, exc
 export async function ensureGroupHabit(ctx: MutationCtx, group: Doc<'groups'>, userId: Id<'users'>) {
   const linked = await groupHabit(ctx, group._id, userId);
   if (linked) {
-    if (linked.archived) await ctx.db.patch('habits', linked._id, { archived: false });
+    if (linked.archived) await ctx.db.patch('habits', linked._id, { archived: undefined });
     return linked._id;
   }
   const same = await habitNamed(ctx, userId, group.name);
   if (same && !same.groupId) {
-    await ctx.db.patch('habits', same._id, { groupId: group._id, archived: false });
+    await ctx.db.patch('habits', same._id, { groupId: group._id, archived: undefined });
     return same._id;
   }
   const name = await freeName(ctx, userId, group.name);

@@ -32,16 +32,16 @@ export function PunchClock({
   return (
     <section aria-labelledby="clock-habit" className="border border-hair bg-surface">
       <div className="flex items-center justify-between gap-4 border-b border-hair px-6 py-3">
-        <h2 id="clock-habit" className="text-h3 font-bold tracking-[-0.015em]">
+        <h2 id="clock-habit" className="min-w-0 text-h3 font-bold tracking-[-0.015em] break-words">
           {habitName}
         </h2>
         {isSelectedRunning ? (
-          <span className="micro flex items-center gap-2 text-ink">
+          <span className="micro flex shrink-0 items-center gap-2 whitespace-nowrap text-ink">
             <span className="live-dot" aria-hidden />
             Punched in
           </span>
         ) : (
-          <span className="micro flex items-center gap-2 text-ink-2">
+          <span className="micro flex shrink-0 items-center gap-2 whitespace-nowrap text-ink-2">
             <span className="inline-block size-2 rounded-full bg-ink-2" aria-hidden />
             Off the clock
           </span>
@@ -69,14 +69,14 @@ export function PunchClock({
         </div>
 
         {isSelectedRunning ? (
-          <Button size="xl" onClick={onPunchOut} disabled={busy}>
+          <Button size="xl" onClick={onPunchOut} disabled={busy} className="w-full sm:w-auto">
             <LogOut aria-hidden />
             Punch out
           </Button>
         ) : (
-          <Button size="xl" variant="accent" onClick={onPunchIn} disabled={busy}>
+          <Button size="xl" variant="accent" onClick={onPunchIn} disabled={busy} className="w-full sm:w-auto">
             <LogIn aria-hidden />
-            {running ? `Switch to ${habitName}` : 'Punch in'}
+            {running ? 'Switch habit' : 'Punch in'}
           </Button>
         )}
       </div>

@@ -96,7 +96,8 @@ export const board = query({
         ? await ctx.db
             .query('dailyTotals')
             .withIndex('by_habit_day', (q) => q.eq('habitId', habit._id).gte('day', args.from).lte('day', args.to))
-            .take(400)
+            // The board shows one month per member; this also bounds reads for wide ranges.
+            .take(62)
         : [];
       const byDay = new Map<string, number>();
       for (const t of totals) byDay.set(t.day, (byDay.get(t.day) ?? 0) + t.seconds);
@@ -157,7 +158,13 @@ export const access = internalQuery({
       .query('groupMembers')
       .withIndex('by_group_user', (q) => q.eq('groupId', group._id))
       .take(MAX_MEMBERS);
-    return { user, group, member, members };
+    const pendingInvites = (
+      await ctx.db
+        .query('groupInvites')
+        .withIndex('by_group_email', (q) => q.eq('groupId', group._id))
+        .take(MAX_MEMBERS)
+    ).length;
+    return { user, group, member, members, pendingInvites };
   },
 });
 
@@ -217,7 +224,11 @@ export const removeMember = internalMutation({
   args: { groupId: v.id('groups'), userId: v.id('users') },
   handler: async (ctx, args) => {
     const row = await membership(ctx, args.groupId, args.userId);
-    if (row) await ctx.db.delete('groupMembers', row._id);
+    if (row) {
+      await ctx.db.delete('groupMembers', row._id);
+      // A sync that read WorkOS before this removal must not add the row back.
+      await ctx.db.insert('removedMemberships', { workosMembershipId: row.workosMembershipId });
+    }
     await unlinkGroupHabit(ctx, args.groupId, args.userId);
   },
 });
@@ -250,6 +261,8 @@ export const applyMemberships = internalMutation({
     userId: v.id('users'),
     name: v.string(),
     email: v.optional(v.string()),
+    // When the action read WorkOS. Rows changed after this are left alone.
+    fetchedAt: v.number(),
     memberships: v.array(v.object({ workosOrgId: v.string(), workosMembershipId: v.string(), role })),
   },
   handler: async (ctx, args) => {
@@ -264,6 +277,11 @@ export const applyMemberships = internalMutation({
       if (!group) continue;
       keep.add(group._id);
       const row = await membership(ctx, group._id, args.userId);
+      const removed = await ctx.db
+        .query('removedMemberships')
+        .withIndex('by_workosMembershipId', (q) => q.eq('workosMembershipId', m.workosMembershipId))
+        .first();
+      if (removed && !row) continue; // removed after this sync read WorkOS
       if (row) {
         if (row.role !== m.role || row.workosMembershipId !== m.workosMembershipId) {
           await ctx.db.patch('groupMembers', row._id, { role: m.role, workosMembershipId: m.workosMembershipId });
@@ -291,7 +309,8 @@ export const applyMemberships = internalMutation({
       .withIndex('by_user', (q) => q.eq('userId', args.userId))
       .take(MAX_MEMBERS);
     for (const row of rows) {
-      if (!keep.has(row.groupId)) {
+      // Rows created after the sync read WorkOS (e.g. a group just made) stay.
+      if (!keep.has(row.groupId) && row._creationTime <= args.fetchedAt) {
         await ctx.db.delete('groupMembers', row._id);
         await unlinkGroupHabit(ctx, row.groupId, args.userId);
       }

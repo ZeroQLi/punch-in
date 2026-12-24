@@ -15,6 +15,7 @@ import { errorMessage } from '@/lib/errors';
 
 export default function GroupsPage() {
   const router = useRouter();
+  const me = useQuery(api.users.me);
   const groups = useQuery(api.groups.mine);
   const createGroup = useAction(api.workos.createGroup);
   const [name, setName] = useState('');
@@ -46,7 +47,7 @@ export default function GroupsPage() {
             <span className="text-small text-ink-2">See who is on the clock, live.</span>
           </div>
 
-          {groups === undefined ? (
+          {groups === undefined || !me ? (
             <div role="status" className="hatch-skeleton h-40 border border-hair">
               <span className="sr-only">Loading groups</span>
             </div>
@@ -67,8 +68,8 @@ export default function GroupsPage() {
                     href={`/groups/${g._id}`}
                     className="group flex min-h-16 items-center justify-between gap-4 px-3 transition-colors duration-(--dur-1) ease-(--ease) hover:bg-wash"
                   >
-                    <span className="flex items-center gap-3">
-                      <span className="text-body font-bold group-hover:underline group-hover:underline-offset-[3px]">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="min-w-0 text-body font-bold break-words group-hover:underline group-hover:underline-offset-[3px]">
                         {g.name}
                       </span>
                       {g.role === 'owner' && <Badge>Owner</Badge>}

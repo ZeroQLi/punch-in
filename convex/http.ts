@@ -21,14 +21,21 @@ http.route({
     if (!secret) return new Response('Not configured', { status: 503 });
 
     const rawBody = await request.text();
-    const check = await verifyWebhook({
-      secret,
-      id: request.headers.get('webhook-id'),
-      timestamp: request.headers.get('webhook-timestamp'),
-      signature: request.headers.get('webhook-signature'),
-      rawBody,
-      nowSeconds: Math.floor(Date.now() / 1000),
-    });
+    let check: Awaited<ReturnType<typeof verifyWebhook>>;
+    try {
+      check = await verifyWebhook({
+        secret,
+        id: request.headers.get('webhook-id'),
+        timestamp: request.headers.get('webhook-timestamp'),
+        signature: request.headers.get('webhook-signature'),
+        rawBody,
+        nowSeconds: Math.floor(Date.now() / 1000),
+      });
+    } catch (error) {
+      // A malformed signing secret: report it, and let Photon retry once it's fixed.
+      await reportError(error, { where: 'http.photonWebhook.secret' });
+      return new Response('Misconfigured', { status: 503 });
+    }
     // Photon's docs: answer a failed verification with 400 and do nothing.
     if (check !== 'ok') return new Response('Invalid webhook', { status: 400 });
 

@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as crons from "../crons.js";
 import type * as groups from "../groups.js";
 import type * as habits from "../habits.js";
 import type * as heatmap from "../heatmap.js";
@@ -16,9 +17,12 @@ import type * as lib_auth from "../lib/auth.js";
 import type * as lib_commands from "../lib/commands.js";
 import type * as lib_days from "../lib/days.js";
 import type * as lib_groupHabits from "../lib/groupHabits.js";
+import type * as lib_habitList from "../lib/habitList.js";
+import type * as lib_limits from "../lib/limits.js";
 import type * as lib_photonSignature from "../lib/photonSignature.js";
 import type * as lib_sentry from "../lib/sentry.js";
 import type * as lib_timer from "../lib/timer.js";
+import type * as maintenance from "../maintenance.js";
 import type * as messages from "../messages.js";
 import type * as photonApi from "../photonApi.js";
 import type * as timer from "../timer.js";
@@ -32,6 +36,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
   groups: typeof groups;
   habits: typeof habits;
   heatmap: typeof heatmap;
@@ -40,9 +45,12 @@ declare const fullApi: ApiFromModules<{
   "lib/commands": typeof lib_commands;
   "lib/days": typeof lib_days;
   "lib/groupHabits": typeof lib_groupHabits;
+  "lib/habitList": typeof lib_habitList;
+  "lib/limits": typeof lib_limits;
   "lib/photonSignature": typeof lib_photonSignature;
   "lib/sentry": typeof lib_sentry;
   "lib/timer": typeof lib_timer;
+  maintenance: typeof maintenance;
   messages: typeof messages;
   photonApi: typeof photonApi;
   timer: typeof timer;

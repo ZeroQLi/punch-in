@@ -9,11 +9,11 @@
 - **Convex deployment:** https://benevolent-robin-534.convex.cloud
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, workos, photon, sentry
-- **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, scheduled functions, realtime queries
+- **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, scheduled functions, crons, realtime queries
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T11:16:04Z
+- **Last updated:** 2026-12-24T11:45:52Z
 
 ## Partner evidence
 
@@ -66,9 +66,19 @@ through Photon's REST API (`convex/http.ts`, `convex/messages.ts`, `convex/photo
 `app/settings/page.tsx`). Message text is never stored. Backend errors now reach
 Sentry too (`convex/lib/sentry.ts`). Moved the backend to a Convex cloud dev deployment.
 
-### 2026-12-24
+### 2026-12-24 - b4bef9b
 Live at https://punch-in-theta.vercel.app. Vercel builds the site and runs
 `npx convex deploy`, which pushes the backend to the Convex production deployment and
 sets the WorkOS redirect, CORS origin and homepage for the live address. The Photon
 webhook now points at production. Dev and production share one WorkOS environment,
 so dev no longer overwrites the homepage URL (`convex.json`).
+
+### 2026-12-24
+Review and polish pass. A WorkOS membership sync that was already running can no
+longer undo a removal or wipe a new group's owner, and syncs run at most every two
+minutes (`convex/groups.ts`, `convex/workos.ts`, `convex/users.ts`). Strangers texting the
+Photon number can't block linking for others, unused shared numbers are freed, and a
+daily cron clears old webhook rows and expired codes (`convex/messages.ts`,
+`convex/photonApi.ts`, `convex/crons.ts`). On screen: today rolls over at midnight, no
+empty-state flashes while an account loads, busy states and confirms on group owner
+tools, and better keyboard, screen-reader and dark-mode contrast support.

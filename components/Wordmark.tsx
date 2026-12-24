@@ -6,7 +6,10 @@ export function Wordmark({ href = '/', className }: { href?: string; className?:
   return (
     <Link
       href={href}
-      className={cn('inline-block min-w-24 text-lead font-bold tracking-[-0.03em] text-ink lowercase', className)}
+      className={cn(
+        'inline-flex min-h-10 min-w-24 items-center text-lead font-bold tracking-[-0.03em] text-ink lowercase',
+        className,
+      )}
     >
       punchcard
     </Link>

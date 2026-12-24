@@ -17,7 +17,9 @@ export function MonthCards({
 }) {
   const months = useMemo(() => recentMonths(today, 12), [today]);
   const byDay = useMemo(() => new Map(days.map((d) => [d.day, d.seconds])), [days]);
-  const [chosen, setChosen] = useState<Month>(months[0]);
+  // null means "the newest month", so the card rolls over by itself on the 1st.
+  const [picked, setPicked] = useState<Month | null>(null);
+  const chosen = picked && months.some((m) => sameMonth(m, picked)) ? picked : months[0];
 
   return (
     <div className="flex flex-col gap-4">
@@ -31,7 +33,7 @@ export function MonthCards({
             today={today}
             label={label}
             selected={sameMonth(m, chosen)}
-            onSelect={() => setChosen(m)}
+            onSelect={() => setPicked(sameMonth(m, months[0]) ? null : m)}
           />
         ))}
       </div>

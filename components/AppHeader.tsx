@@ -7,6 +7,7 @@ import { api } from '@/convex/_generated/api';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@workos-inc/authkit-nextjs/components';
 import { CalendarDays, Settings, Users } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/Wordmark';
 import { cn } from '@/lib/utils';
@@ -29,7 +30,9 @@ export function AppHeader() {
   // group memberships from WorkOS (an invite accepted by email shows up here).
   useEffect(() => {
     if (!isAuthenticated) return;
-    void ensureUser({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    ensureUser({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(() =>
+      toast('Could not load your account. Check your connection, then reload the page.'),
+    );
   }, [isAuthenticated, ensureUser]);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);

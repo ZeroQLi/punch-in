@@ -87,7 +87,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --primary-80: color-mix(in srgb, var(--primary) 80%, var(--paper));
-    --primary-60: color-mix(in srgb, var(--primary) 60%, var(--paper));
+    --primary-60: color-mix(in srgb, var(--primary) 50%, var(--paper)); /* 50%, not 60%: keeps light dates ≥4.5:1 */
     --primary-40: color-mix(in srgb, var(--primary) 40%, var(--paper));
     --primary-20: color-mix(in srgb, var(--primary) 20%, var(--paper));
     --primary-10: color-mix(in srgb, var(--primary) 10%, var(--paper));
@@ -97,7 +97,7 @@
 }
 [data-theme='dark'] {
   --primary-80: color-mix(in srgb, var(--primary) 80%, var(--paper));
-  --primary-60: color-mix(in srgb, var(--primary) 60%, var(--paper));
+  --primary-60: color-mix(in srgb, var(--primary) 50%, var(--paper)); /* 50%, not 60%: keeps light dates ≥4.5:1 */
   --primary-40: color-mix(in srgb, var(--primary) 40%, var(--paper));
   --primary-20: color-mix(in srgb, var(--primary) 20%, var(--paper));
   --primary-10: color-mix(in srgb, var(--primary) 10%, var(--paper));

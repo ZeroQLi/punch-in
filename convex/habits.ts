@@ -2,9 +2,8 @@ import { ConvexError, v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
 import { mutation, query, type MutationCtx } from './_generated/server';
 import { getUser, requireUser } from './lib/auth';
+import { activeHabits, habitNamed, MAX_HABITS } from './lib/habitList';
 import { stopTimer } from './lib/timer';
-
-const MAX_HABITS = 24;
 
 function cleanName(name: string): string {
   const trimmed = name.trim().replace(/\s+/g, ' ');
@@ -25,11 +24,8 @@ export const list = query({
   handler: async (ctx) => {
     const user = await getUser(ctx);
     if (!user) return [];
-    const habits = await ctx.db
-      .query('habits')
-      .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id))
-      .take(MAX_HABITS * 2);
-    return habits.filter((h) => !h.archived).map((h) => ({ _id: h._id, name: h.name, groupId: h.groupId ?? null }));
+    const habits = await activeHabits(ctx, user._id);
+    return habits.map((h) => ({ _id: h._id, name: h.name, groupId: h.groupId ?? null }));
   },
 });
 
@@ -39,22 +35,15 @@ export const create = mutation({
     const user = await requireUser(ctx);
     const name = cleanName(args.name);
     const nameLower = name.toLowerCase();
-    const existing = await ctx.db
-      .query('habits')
-      .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id).eq('nameLower', nameLower))
-      .first();
+    const existing = await habitNamed(ctx, user._id, name);
     if (existing && !existing.archived) throw new ConvexError(`You already track ${existing.name}.`);
+    const count = (await activeHabits(ctx, user._id)).length;
+    if (count >= MAX_HABITS) throw new ConvexError(`You can track up to ${MAX_HABITS} habits.`);
     if (existing) {
-      await ctx.db.patch('habits', existing._id, { archived: false, name });
+      // Adding an archived habit's name again brings it back, with its history.
+      await ctx.db.patch('habits', existing._id, { archived: undefined, name });
       return existing._id;
     }
-    const count = (
-      await ctx.db
-        .query('habits')
-        .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id))
-        .take(MAX_HABITS * 2)
-    ).filter((h) => !h.archived).length;
-    if (count >= MAX_HABITS) throw new ConvexError(`You can track up to ${MAX_HABITS} habits.`);
     return await ctx.db.insert('habits', { userId: user._id, name, nameLower });
   },
 });
@@ -72,7 +61,13 @@ export const rename = mutation({
         .query('habits')
         .withIndex('by_user_nameLower', (q) => q.eq('userId', user._id).eq('nameLower', nameLower))
         .first();
-      if (clash && !clash.archived) throw new ConvexError(`You already track ${clash.name}.`);
+      if (clash && clash._id !== habit._id) {
+        throw new ConvexError(
+          clash.archived
+            ? `You have an archived habit called ${clash.name}. Add it again from New habit to bring it back.`
+            : `You already track ${clash.name}.`,
+        );
+      }
     }
     await ctx.db.patch('habits', habit._id, { name, nameLower });
   },

@@ -86,6 +86,8 @@ export function HabitList({
     try {
       await archive({ habitId: habit._id });
       toast(`${habit.name} archived.`);
+      // The row that had focus is gone; put focus somewhere useful.
+      document.getElementById(inputId)?.focus();
     } catch (err) {
       toast(errorMessage(err));
     }
