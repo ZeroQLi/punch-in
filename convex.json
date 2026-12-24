@@ -4,7 +4,6 @@
     "dev": {
       "configure": {
         "redirectUris": ["http://localhost:3000/callback"],
-        "appHomepageUrl": "http://localhost:3000",
         "corsOrigins": ["http://localhost:3000"]
       },
       "localEnvVars": {

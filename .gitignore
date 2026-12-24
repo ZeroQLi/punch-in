@@ -60,3 +60,4 @@ winning-review.md
 
 # local convex backend state
 .convex/
+.env*.local
