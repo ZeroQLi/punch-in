@@ -61,3 +61,6 @@ winning-review.md
 # local convex backend state
 .convex/
 .env*.local
+
+# convex's record of which agent files it wrote (agent tooling, not app code)
+convex/_generated/ai/
