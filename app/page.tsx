@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { CornerRightUp, Heart } from 'lucide-react';
+import { CornerRightUp, Heart, MessageSquare, TimerOff, User, Users } from 'lucide-react';
 import { withAuth } from '@workos-inc/authkit-nextjs';
 import { Button } from '@/components/ui/button';
 import { DemoCard } from '@/components/DemoCard';
@@ -26,6 +26,14 @@ const STEPS = [
     body: 'Each day’s time is punched into that month’s card. Darker slots mean longer days.',
     stamp: '0:47',
   },
+];
+
+// The four things to know, right under the headline.
+const HIGHLIGHTS = [
+  { icon: User, title: 'Work on your own.', body: 'Up to 24 habits, each with its own cards.' },
+  { icon: Users, title: 'Work with friends.', body: 'A live board shows who is punched in right now.' },
+  { icon: MessageSquare, title: 'Work by text.', body: 'WhatsApp or iMessage: start, stop, week.' },
+  { icon: TimerOff, title: 'Never forget to stop.', body: 'The clock stops itself after 12 hours.' },
 ];
 
 const COMMANDS = [
@@ -57,9 +65,8 @@ export default async function Home() {
 
   return (
     <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
-      {/* Band budget §4.3: nav 4 / hero 26 / gap 2 / info and sign-off 8 */}
-      <section className="flex flex-col lg:grid lg:min-h-svh lg:grid-rows-[4fr_26fr_2fr_8fr]">
-        <header className="flex h-14 items-center justify-between border-b border-hair lg:h-auto">
+      <section className="flex flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-hair md:h-16">
           <Wordmark />
           {user ? (
             <Button asChild variant="accent">
@@ -75,7 +82,7 @@ export default async function Home() {
                   <Link href="/demo">Try the demo</Link>
                 </Button>
                 {/* A margin note in the empty space under the header, pointing up at the demo. */}
-                <span className="pointer-events-none absolute top-full right-1/2 mt-9 flex items-start gap-1 whitespace-nowrap">
+                <span className="pointer-events-none absolute top-full right-1/2 mt-4 flex items-start gap-1 whitespace-nowrap">
                   <span className="pt-4 text-small text-ink-2">No sign-in needed. Try it here.</span>
                   <CornerRightUp className="size-[23px] shrink-0 stroke-[1.5] text-primary" aria-hidden />
                 </span>
@@ -87,10 +94,12 @@ export default async function Home() {
           )}
         </header>
 
-        <div className="flex flex-col justify-end gap-8 pt-8 lg:gap-12 lg:pt-12">
+        <div className="flex flex-col gap-8 pt-8 md:pt-20 lg:gap-10">
           <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
-              <p className="micro mb-4 text-ink-2">A time clock for habits</p>
+              <p className="mb-3 font-mono text-small font-medium tracking-[0.08em] text-ink-2 uppercase md:text-body">
+                A time clock for habits
+              </p>
               <h1 className="text-display font-bold tracking-[-0.045em]">Punch in.</h1>
             </div>
             <p className="max-w-[44ch] text-lead text-ink-2 lg:col-span-5 lg:pb-3">
@@ -98,14 +107,23 @@ export default async function Home() {
               month’s card, so a whole year fits on one screen.
             </p>
           </div>
+          <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4">
+            {HIGHLIGHTS.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="flex flex-col gap-1 border-t border-hair py-4">
+                <span className="flex items-center gap-2 text-body font-bold">
+                  <Icon className="size-4 shrink-0 stroke-[1.5] text-primary" aria-hidden />
+                  {title}
+                </span>
+                <span className="text-small text-ink-2">{body}</span>
+              </li>
+            ))}
+          </ul>
           <div className="border-t-2 border-ink pt-6">
             <DemoCard />
           </div>
         </div>
 
-        <span className="hidden lg:block" />
-
-        <footer className="flex flex-col gap-6 border-t border-hair py-8 md:flex-row-reverse md:items-center md:justify-between">
+        <footer className="mt-10 flex flex-col gap-6 border-t border-hair py-8 md:flex-row-reverse md:items-center md:justify-between">
           <p className="max-w-[52ch] text-body">
             Track piano, reading, running or anything you want more time for. One habit or twenty, one card each.
           </p>

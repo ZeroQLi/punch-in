@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T13:44:48Z
+- **Last updated:** 2026-12-24T14:59:18Z
 
 ## Partner evidence
 
@@ -127,7 +127,13 @@ friends" section with a made-up group board (live list, weekly goal strip, share
 habit, email invites), a closing "Start your card" strip, and a footer
 (`app/page.tsx`).
 
-### 2026-12-24
+### 2026-12-24 - 3828b72
 The text section on the landing page now shows a real iMessage thread with punchcard
 (start, status and week, with the replies the app sent) instead of a drawn example.
 The shared number in the screenshot is covered (`public/text-thread.webp`).
+
+### 2026-12-24
+Tightened the top of the landing page so the headline, a feature summary and the
+month cards fit in one screen. Four short lines under the headline name what the app
+does: work on your own, work with friends, work by text, and the 12-hour auto-stop
+(`app/page.tsx`).
