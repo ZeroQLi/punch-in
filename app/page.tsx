@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CornerRightUp } from 'lucide-react';
 import { withAuth } from '@workos-inc/authkit-nextjs';
 import { Button } from '@/components/ui/button';
 import { DemoCard } from '@/components/DemoCard';
@@ -35,13 +36,28 @@ export default async function Home() {
         <header className="flex h-14 items-center justify-between border-b border-hair lg:h-auto">
           <Wordmark />
           {user ? (
-            <Button asChild variant="ghost">
+            <Button asChild variant="accent">
               <Link href="/app">Open your card</Link>
             </Button>
           ) : (
-            <Button asChild variant="ghost">
-              <a href="/sign-in">Sign in</a>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="accent" className="hidden md:inline-flex">
+                <a href="/sign-up">Start your card</a>
+              </Button>
+              <span className="relative hidden md:inline-flex">
+                <Button asChild variant="outline">
+                  <Link href="/demo">Try the demo</Link>
+                </Button>
+                {/* A margin note in the empty space under the header, pointing up at the demo. */}
+                <span className="pointer-events-none absolute top-full right-1/2 mt-9 flex items-start gap-1 whitespace-nowrap">
+                  <span className="pt-4 text-small text-ink-2">No sign-in needed. Try it here.</span>
+                  <CornerRightUp className="size-[23px] shrink-0 stroke-[1.5] text-primary" aria-hidden />
+                </span>
+              </span>
+              <Button asChild variant="ghost">
+                <a href="/sign-in">Sign in</a>
+              </Button>
+            </div>
           )}
         </header>
 
@@ -68,7 +84,8 @@ export default async function Home() {
           <p className="max-w-[52ch] text-body">
             Track piano, reading, running or anything you want more time for. One habit or twenty, one card each.
           </p>
-          <div className="flex gap-3">
+          {/* On phones the header has no room for these, so they stay here. */}
+          <div className="flex gap-3 md:hidden">
             {user ? (
               <Button asChild variant="accent" size="lg">
                 <Link href="/app">Open your card</Link>
