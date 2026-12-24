@@ -13,6 +13,7 @@
 - **Punch in, punch out.** You don't type in times afterwards and guess. The clock records them.
 - **A card for every month.** One slot per day with the date on it. The more time you put in, the darker the slot. Tap any month to open it.
 - **Forgot to stop?** The clock stops itself after 12 hours, so one bad night doesn't wreck your card.
+- **Text it in.** Link your phone once in Settings, then iMessage "start piano" or "stop". No app needed.
 - **Bring your friends.** Make a group, invite people by email, and see who's on the clock *right now*. When a friend punches in, their card jumps to "Punched in" on your screen with no refresh.
 - **Piano, reading, gym, coding, whatever.** Up to 24 habits, each with its own card.
 
@@ -26,6 +27,7 @@ Here's what each partner actually does in the app:
 | --- | --- | --- |
 | **Convex** | The whole backend: database, punch in/out, the 12-hour auto-stop, and the live group board that updates without refreshing | [`convex/timer.ts`](convex/timer.ts), [`convex/groups.ts`](convex/groups.ts), [`convex/schema.ts`](convex/schema.ts) |
 | **WorkOS** | Sign-in, and every friend group is a WorkOS Organization: invites go out as WorkOS emails and owner/member roles come from WorkOS | [`convex/workos.ts`](convex/workos.ts), [`convex/auth.config.ts`](convex/auth.config.ts) |
+| **Photon** | Punch in by iMessage: text "start piano" or "stop" to your own punchcard number, and your card (and your group's board) updates live | [`convex/http.ts`](convex/http.ts), [`convex/messages.ts`](convex/messages.ts), [`convex/photonApi.ts`](convex/photonApi.ts) |
 | **Sentry** | Catches errors in the browser and on the server, with session replays that hide all text, and phone numbers scrubbed before anything is sent | [`instrumentation-client.ts`](instrumentation-client.ts), [`lib/sentry-scrub.ts`](lib/sentry-scrub.ts) |
 
 The day-by-day build log is in [`hackathon.md`](hackathon.md).
@@ -58,13 +60,13 @@ cp .env.local.example .env.local
    pnpm exec convex env set WORKOS_API_KEY <your api key>
    ```
 4. **Sentry** (optional, free): put your DSN in `NEXT_PUBLIC_SENTRY_DSN`. Leave it empty and Sentry stays off.
+5. **Photon** (optional, free plan): add `PHOTON_PROJECT_ID` and `PHOTON_API_KEY`, set them on Convex too, register a webhook to `https://<your-deployment>.convex.site/photon/webhook`, and set its `whsec_` secret as `PHOTON_WEBHOOK_SECRET`. Replies only go out when `PHOTON_SENDING_ENABLED` is `true`.
 
 Other commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
 
 ## What it can't do yet
 
 - **It isn't online yet.** It only runs on your own machine for now.
-- **No text-message punching yet.** Texting "start piano" is planned next.
 - **One timer at a time.** Punching in to a new habit punches you out of the old one.
 - **Groups max out at 50 people**, and only the owner can invite or remove people.
 
@@ -72,6 +74,7 @@ Other commands: `pnpm test`, `pnpm lint`, `pnpm typecheck`.
 
 - Your groupmates see your first name, your habit names, and your time. They never see your email address.
 - Error reports hide every bit of text on screen and scrub anything that looks like a phone number.
+- If you link a phone, the number is stored so texts can find your account. The text of your messages is never stored.
 - The demo on the landing page is made up. Please don't put real students' or other people's details into the app while testing.
 
 ## Made with

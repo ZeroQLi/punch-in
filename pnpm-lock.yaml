@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@convex-dev/rate-limiter':
+        specifier: ^0.5.0
+        version: 0.5.0(convex@1.52.0(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7)
       '@sentry/nextjs':
         specifier: ^11.29.0
         version: 11.29.0(next@16.5.3(@babel/core@7.29.21)(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.27.0)(jiti@2.7.0))
@@ -232,10 +235,24 @@ packages:
     resolution: {integrity: sha512-Ba/6lOf3owPUZdMZL2e28M8VRCJ9MTC8Kni0sIdTAneihvp+frPRIuVDBMktmpx2Wpk74ZH7OYQ+SZq+KN58Kg==}
     engines: {node: '>=6.9.0'}
 
+  '@convex-dev/batch-worker@0.3.5':
+    resolution: {integrity: sha512-kTxLGy1TXRN6WLcENcoRWWnvPshv1sIZp2EpPqGqCB4FxDI7m8tEHUr+jCLdhGtSZT1UHkWtb1w8YYuEzTxHWQ==}
+    peerDependencies:
+      convex: ^1.43.0
+
   '@convex-dev/eslint-plugin@5.0.1':
     resolution: {integrity: sha512-/zW1ihbthQ+ZRJhzjKVLosmQaLmsbayXu05o7JAKrWMZveBmMX/IuJo1XGZBlhEWL3cBBc1s6uI2XXDar/Pw1A==}
     peerDependencies:
       convex: ^1.43.0
+
+  '@convex-dev/rate-limiter@0.5.0':
+    resolution: {integrity: sha512-QwfZBQXXw5RkU7VvzKMcmBh/dNf5c5c1AxSfP8/8NPymLrynWtvuRcvAl7WI6Fnbg9Er9bvurP6/EdBtEeUFmA==}
+    peerDependencies:
+      convex: ^1.43.0
+      react: ^18.2.0 || ^19.0.0
+    peerDependenciesMeta:
+      react:
+        optional: true
 
   '@dotenvx/dotenvx@1.75.1':
     resolution: {integrity: sha512-/BITOC9dmS/edY2zQwZNicQ059O6RKabtQfyEafV0nGtfYRNHYy1DIPiYVcov40+tob9hfmBnbR963dS+EQ1DQ==}
@@ -2694,6 +2711,31 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
+  convex-helpers@0.1.140:
+    resolution: {integrity: sha512-EUFf8lQGig2OrmA+wSmJpSSj97Z4lyA1EdsqAWpotZMUSSPmeqORaf/rrRkDnajGAVH7rZGxP7eQqU7e3WO2RA==}
+    hasBin: true
+    peerDependencies:
+      '@standard-schema/spec': ^1.0.0
+      convex: ^1.49.0
+      hono: ^4.0.5
+      prettier: ^3.0.0
+      react: ^17.0.2 || ^18.0.0 || ^19.0.0
+      typescript: ^5.5 || ^6.0.0 || ^7.0.0
+      zod: ^3.25.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@standard-schema/spec':
+        optional: true
+      hono:
+        optional: true
+      prettier:
+        optional: true
+      react:
+        optional: true
+      typescript:
+        optional: true
+      zod:
+        optional: true
+
   convex-test@0.0.76:
     resolution: {integrity: sha512-I0btEK1YAdqUMm056EEJOQk5IMmQvWlOg5jvPH7Q/yuw0M0RNQSmS+14s8VpAy5Lt3Ww9xUwt9JZtS7b6oAvPQ==}
     peerDependencies:
@@ -4776,6 +4818,18 @@ snapshots:
       '@babel/helper-string-parser': 7.29.20
       '@babel/helper-validator-identifier': 7.29.20
 
+  '@convex-dev/batch-worker@0.3.5(convex@1.52.0(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7)':
+    dependencies:
+      convex: 1.52.0(react@19.3.1)
+      convex-helpers: 0.1.140(convex@1.52.0(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
+
   '@convex-dev/eslint-plugin@5.0.1(convex@1.52.0(react@19.3.1))(eslint@9.39.5(jiti@2.7.0))':
     dependencies:
       '@typescript-eslint/parser': 8.58.2(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
@@ -4786,6 +4840,19 @@ snapshots:
     transitivePeerDependencies:
       - eslint
       - supports-color
+
+  '@convex-dev/rate-limiter@0.5.0(convex@1.52.0(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7)':
+    dependencies:
+      '@convex-dev/batch-worker': 0.3.5(convex@1.52.0(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7)
+      convex: 1.52.0(react@19.3.1)
+    optionalDependencies:
+      react: 19.3.1
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - typescript
+      - zod
 
   '@dotenvx/dotenvx@1.75.1':
     dependencies:
@@ -6993,6 +7060,15 @@ snapshots:
       semver: 7.8.6
 
   convert-source-map@2.0.0: {}
+
+  convex-helpers@0.1.140(convex@1.52.0(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@6.0.3)(zod@4.6.7):
+    dependencies:
+      convex: 1.52.0(react@19.3.1)
+    optionalDependencies:
+      prettier: 3.10.3
+      react: 19.3.1
+      typescript: 6.0.3
+      zod: 4.6.7
 
   convex-test@0.0.76(convex@1.52.0(react@19.3.1)):
     dependencies:

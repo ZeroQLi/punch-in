@@ -7,19 +7,20 @@
 - **Repo:** none
 - **Frontend:** not deployed
 - **Convex deployment:** not deployed
-- **Components:** none
-- **Partner stack:** convex, workos, sentry
-- **Convex features:** schema, tables, indexes, queries, mutations, actions, scheduled functions, realtime queries
+- **Components:** @convex-dev/rate-limiter
+- **Partner stack:** convex, workos, photon, sentry
+- **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, scheduled functions, realtime queries
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T09:38:47Z
+- **Last updated:** 2026-12-24T11:02:43Z
 
 ## Partner evidence
 
 - **Convex:** schema, punch in/out mutations, a scheduled 12-hour auto-stop, and the live group board query (`convex/schema.ts`, `convex/timer.ts`, `convex/lib/timer.ts`, `convex/groups.ts`)
 - **WorkOS:** AuthKit sign-in verified by Convex; groups are WorkOS Organizations with email invitations and owner/member roles through the Node SDK (`convex/auth.config.ts`, `convex/workos.ts`, `proxy.ts`)
-- **Sentry:** browser and server error capture, tracing, and masked session replay, with phone numbers scrubbed before sending; off until a DSN is set (`instrumentation.ts`, `instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`)
+- **Photon:** iMessage text commands: a signed webhook runs punch in/out, and replies go back through the Photon API; each person gets a shared number assigned to their phone (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`)
+- **Sentry:** browser and server error capture, tracing, and masked session replay, plus backend errors from Convex actions and the webhook, with phone numbers scrubbed; off until a DSN is set (`instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`, `convex/lib/sentry.ts`)
 
 ## Log
 
@@ -48,9 +49,19 @@ only its time. Members can punch in and out from their own card on the board
 (`convex/lib/groupHabits.ts`, `convex/groups.ts`, `app/groups/[id]/page.tsx`). Softened
 the empty-state hatch and moved its text onto a solid panel.
 
-### 2026-12-24
+### 2026-12-24 - 2704ca5
 punchcard is now an installable web app: a manifest that opens straight onto your
 card, a home-screen icon set built from the wordmark's monogram, theme colours for
 light and dark, and full-screen mode on iPhone (`app/manifest.ts`, `app/layout.tsx`,
 `public/icons/`). On phones the top links become a bottom tab bar within thumb
 reach, with room left for the iPhone notch and home bar (`components/AppHeader.tsx`).
+
+### 2026-12-24
+Punch in by text. Settings gives each person a Photon iMessage number for their own
+phone and a one-time LINK code to text from it. Then "start piano", "stop" and
+"status" run the same punch logic as the app, so group boards update live. The
+Convex webhook checks Photon's Standard Webhooks signature, ignores repeats, and caps
+texts per number and replies per day with the rate-limiter component; replies go out
+through Photon's REST API (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`,
+`app/settings/page.tsx`). Message text is never stored. Backend errors now reach
+Sentry too (`convex/lib/sentry.ts`). Moved the backend to a Convex cloud dev deployment.

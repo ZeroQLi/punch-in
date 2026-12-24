@@ -5,6 +5,7 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Id } from './_generated/dataModel';
 import { action, env, internalAction, type ActionCtx } from './_generated/server';
+import { reportError } from './lib/sentry';
 
 // Groups are WorkOS Organizations. Every change goes to WorkOS first, then the
 // Convex mirror (convex/groups.ts) is updated so the board stays live.
@@ -31,6 +32,7 @@ async function call<T>(what: string, fn: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof ConvexError) throw error;
     console.error(`WorkOS ${what} failed`, error instanceof Error ? error.message : error);
+    await reportError(error, { where: 'workos', tags: { action: what } });
     throw new ConvexError(`Could not ${what}. Try again in a moment.`);
   }
 }

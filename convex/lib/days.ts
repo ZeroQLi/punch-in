@@ -58,3 +58,24 @@ export function splitByDay(startMs: number, endMs: number, timeZone: string): { 
   }
   return out;
 }
+
+/** "18:05" in `timeZone`. */
+export function clockTimeIn(ms: number, timeZone: string): string {
+  const fmt = (tz: string) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  try {
+    return fmt(timeZone).format(new Date(ms));
+  } catch {
+    return fmt('UTC').format(new Date(ms));
+  }
+}
+
+/** "47 min", "1 h 05 min", "under 1 min". */
+export function durationLabel(seconds: number): string {
+  const min = Math.round(seconds / 60);
+  if (min <= 0) return 'under 1 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const rest = min % 60;
+  return rest === 0 ? `${h} h` : `${h} h ${String(rest).padStart(2, '0')} min`;
+}

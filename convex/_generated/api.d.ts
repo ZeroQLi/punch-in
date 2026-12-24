@@ -11,10 +11,16 @@
 import type * as groups from "../groups.js";
 import type * as habits from "../habits.js";
 import type * as heatmap from "../heatmap.js";
+import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_commands from "../lib/commands.js";
 import type * as lib_days from "../lib/days.js";
 import type * as lib_groupHabits from "../lib/groupHabits.js";
+import type * as lib_photonSignature from "../lib/photonSignature.js";
+import type * as lib_sentry from "../lib/sentry.js";
 import type * as lib_timer from "../lib/timer.js";
+import type * as messages from "../messages.js";
+import type * as photonApi from "../photonApi.js";
 import type * as timer from "../timer.js";
 import type * as users from "../users.js";
 import type * as workos from "../workos.js";
@@ -29,10 +35,16 @@ declare const fullApi: ApiFromModules<{
   groups: typeof groups;
   habits: typeof habits;
   heatmap: typeof heatmap;
+  http: typeof http;
   "lib/auth": typeof lib_auth;
+  "lib/commands": typeof lib_commands;
   "lib/days": typeof lib_days;
   "lib/groupHabits": typeof lib_groupHabits;
+  "lib/photonSignature": typeof lib_photonSignature;
+  "lib/sentry": typeof lib_sentry;
   "lib/timer": typeof lib_timer;
+  messages: typeof messages;
+  photonApi: typeof photonApi;
   timer: typeof timer;
   users: typeof users;
   workos: typeof workos;
@@ -64,4 +76,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};

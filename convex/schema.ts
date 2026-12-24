@@ -8,7 +8,15 @@ export default defineSchema({
     // IANA zone from the browser, e.g. "Asia/Dubai". Days on the heatmap are local days.
     timezone: v.string(),
     activeSessionId: v.optional(v.id('sessions')),
-  }).index('by_workosId', ['workosId']),
+    // The phone number (or iMessage handle) linked for text commands.
+    // Never logged, never shown to groupmates, never sent to Sentry.
+    phone: v.optional(v.string()),
+    // The shared Photon number assigned to this person, and its assignment id.
+    photonNumber: v.optional(v.string()),
+    photonAssignmentId: v.optional(v.string()),
+  })
+    .index('by_workosId', ['workosId'])
+    .index('by_phone', ['phone']),
 
   habits: defineTable({
     userId: v.id('users'),
@@ -67,4 +75,23 @@ export default defineSchema({
     workosInvitationId: v.string(),
     expiresAt: v.number(),
   }).index('by_group_email', ['groupId', 'email']),
+
+  // One-time codes for linking a phone: the user texts "LINK 123456" from
+  // `handle` to the Photon number assigned to that handle.
+  phoneLinks: defineTable({
+    userId: v.id('users'),
+    code: v.string(),
+    expiresAt: v.number(),
+    handle: v.string(),
+    photonNumber: v.string(),
+    photonAssignmentId: v.string(),
+  })
+    .index('by_code', ['code'])
+    .index('by_user', ['userId']),
+
+  // Photon message ids already handled, so retries never punch twice.
+  // Stores no phone number and no message text.
+  inboundMessages: defineTable({
+    photonMessageId: v.string(),
+  }).index('by_photonMessageId', ['photonMessageId']),
 });

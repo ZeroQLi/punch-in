@@ -6,7 +6,7 @@ import { useConvexAuth, useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@workos-inc/authkit-nextjs/components';
-import { CalendarDays, Users } from 'lucide-react';
+import { CalendarDays, Settings, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/Wordmark';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 const NAV = [
   { href: '/app', label: 'Card', icon: CalendarDays },
   { href: '/groups', label: 'Groups', icon: Users },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 // §11 Nav: 56px, paper 92% + blur when sticky, hairline bottom, active item
@@ -73,7 +74,7 @@ export function AppHeader() {
         aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-hair bg-paper/92 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
       >
-        <ul className="grid h-16 grid-cols-2">
+        <ul className="grid h-16 grid-cols-3">
           {NAV.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;
