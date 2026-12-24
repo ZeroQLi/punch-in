@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T09:27:50Z
+- **Last updated:** 2026-12-24T09:38:47Z
 
 ## Partner evidence
 
@@ -40,10 +40,17 @@ card-rack board updates live as people punch in (`convex/workos.ts`,
 `convex/groups.ts`, `app/groups/`). Added Sentry, a shadcn/ui interface styled to the
 Quiet Manuals design system, and a new README. Runs on a local Convex backend only.
 
-### 2026-12-24
+### 2026-12-24 - c3d269c
 Every group member now gets a habit named after the group as soon as they create
 or join it, so they can punch in straight away. The board only counts time on that
 habit: you show as punched in only while it runs, and your card on the board shows
 only its time. Members can punch in and out from their own card on the board
 (`convex/lib/groupHabits.ts`, `convex/groups.ts`, `app/groups/[id]/page.tsx`). Softened
 the empty-state hatch and moved its text onto a solid panel.
+
+### 2026-12-24
+punchcard is now an installable web app: a manifest that opens straight onto your
+card, a home-screen icon set built from the wordmark's monogram, theme colours for
+light and dark, and full-screen mode on iPhone (`app/manifest.ts`, `app/layout.tsx`,
+`public/icons/`). On phones the top links become a bottom tab bar within thumb
+reach, with room left for the iPhone notch and home bar (`components/AppHeader.tsx`).

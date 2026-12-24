@@ -58,7 +58,7 @@ export default function AppPage() {
   const habitName = (id: string) => habits?.find((h) => h._id === id)?.name ?? 'Archived habit';
 
   return (
-    <div className="min-h-svh">
+    <div className="app-page min-h-svh">
       <AppHeader />
 
       {/* Phones: clock, habits, cards, punches. Desktop: habits and punches on

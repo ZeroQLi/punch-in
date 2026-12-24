@@ -165,7 +165,7 @@ export default function GroupBoardPage() {
 
   if (board === null) {
     return (
-      <div className="min-h-svh">
+      <div className="app-page min-h-svh">
         <AppHeader />
         <main className="mx-auto flex max-w-[1280px] flex-col items-start gap-4 px-5 py-12 sm:px-8 lg:px-12">
           <h1 className="text-h2 font-bold tracking-[-0.02em]">This group is not on your rack.</h1>
@@ -180,7 +180,7 @@ export default function GroupBoardPage() {
 
   if (board === undefined) {
     return (
-      <div className="min-h-svh">
+      <div className="app-page min-h-svh">
         <AppHeader />
         <main className="mx-auto max-w-[1280px] px-5 py-12 sm:px-8 lg:px-12">
           <div role="status" className="hatch-skeleton h-96 border border-hair">
@@ -214,7 +214,7 @@ export default function GroupBoardPage() {
   const offClock = board.members.filter((m) => !m.running);
 
   return (
-    <div className="min-h-svh">
+    <div className="app-page min-h-svh">
       <AppHeader />
       <main className="mx-auto grid max-w-[1280px] gap-12 px-5 py-12 sm:px-8 lg:grid-cols-12 lg:gap-6 lg:px-12">
         <div className="flex flex-col gap-12 lg:col-span-8">

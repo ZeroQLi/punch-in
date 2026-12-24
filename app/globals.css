@@ -249,6 +249,15 @@
   /* Same 60° invariant, denser for 8px slots */
   background: repeating-linear-gradient(var(--hatch-angle), var(--primary-40) 0 1px, transparent 1px 4px);
 }
+.app-page {
+  /* Room for the phone tab bar (64px) and the home bar under it. */
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .app-page {
+    padding-bottom: 0;
+  }
+}
 .tabular {
   font-variant-numeric: tabular-nums;
 }

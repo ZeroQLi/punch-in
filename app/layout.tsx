@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Schibsted_Grotesk, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { ConvexClientProvider } from '@/components/ConvexClientProvider';
@@ -20,7 +20,22 @@ const mono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: 'punchcard',
-  description: 'A time clock for habits. Punch in when you start, punch out when you stop, and watch the year fill.',
+  description: 'A time clock for habits. Punch in when you start, punch out when you stop, and watch each month fill.',
+  applicationName: 'punchcard',
+  // Home-screen app on iPhone: no browser bars, our own title, status bar follows the page.
+  appleWebApp: { capable: true, title: 'punchcard', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Draw under the notch and home bar; layouts pad with env(safe-area-inset-*).
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f1f4f6' },
+    { media: '(prefers-color-scheme: dark)', color: '#0e1c26' },
+  ],
 };
 
 export default async function RootLayout({

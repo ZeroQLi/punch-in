@@ -35,7 +35,7 @@ export default function GroupsPage() {
   }
 
   return (
-    <div className="min-h-svh">
+    <div className="app-page min-h-svh">
       <AppHeader />
       <main className="mx-auto grid max-w-[1280px] gap-12 px-5 py-12 sm:px-8 lg:grid-cols-12 lg:gap-6 lg:px-12">
         <section aria-labelledby="groups-title" className="flex flex-col gap-6 lg:col-span-7">
