@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { CornerRightUp, Heart } from 'lucide-react';
 import { withAuth } from '@workos-inc/authkit-nextjs';
@@ -34,18 +35,6 @@ const COMMANDS = [
   { text: 'week', does: 'This week’s total, split by habit.' },
   { text: 'create guitar', does: 'Add a new habit without opening the app.' },
 ];
-
-// An example thread. The replies are word for word what the app sends.
-const THREAD = [
-  { from: 'you', text: 'start piano' },
-  { from: 'app', text: 'Punched in to Piano at 18:05.' },
-  { from: 'you', text: 'stop' },
-  { from: 'app', text: 'Punched out of Piano. 47 min on the clock.' },
-  { from: 'you', text: 'week' },
-  { from: 'app', text: 'This week: 4 h 20 min. Piano 2 h 50 min, Reading 1 h 30 min.' },
-  { from: 'you', text: 'create guitar' },
-  { from: 'app', text: 'Added guitar. Text "start guitar" to punch in.' },
-] as const;
 
 const GROUP_FEATURES = [
   { title: 'A live board', body: 'Everyone’s card sits in “Punched in” or “Off the clock”, and moves the moment they punch.' },
@@ -185,28 +174,16 @@ export default async function Home() {
             </dl>
           </div>
 
-          <figure className="flex flex-col border border-hair bg-surface lg:col-span-5 lg:col-start-8">
-            <figcaption className="flex flex-col items-center gap-1 border-b border-hair py-3">
-              <span className="text-body font-bold">punchcard</span>
-              <span className="text-small text-ink-2">iMessage</span>
-            </figcaption>
-            <ol className="flex flex-col gap-2 p-4 sm:p-6">
-              <li className="pb-2 text-center text-small text-ink-2">Today 18:05</li>
-              {THREAD.map((m, i) => (
-                <li
-                  key={i}
-                  className={
-                    m.from === 'you'
-                      ? 'max-w-[80%] self-end bg-primary px-3 py-2 text-body text-on-primary'
-                      : 'max-w-[80%] self-start border border-hair bg-wash px-3 py-2 text-body'
-                  }
-                >
-                  <span className="sr-only">{m.from === 'you' ? 'You: ' : 'punchcard: '}</span>
-                  {m.text}
-                </li>
-              ))}
-              <li className="self-end text-small text-ink-2">Delivered</li>
-            </ol>
+          <figure className="flex flex-col gap-3 lg:col-span-4 lg:col-start-9 lg:items-end">
+            <Image
+              src="/text-thread.webp"
+              width={627}
+              height={1280}
+              sizes="(min-width: 1024px) 320px, 80vw"
+              className="w-full max-w-[320px] border border-hair"
+              alt="An iMessage thread with punchcard. Texting “start hollow knight” gets “Punched in to hollow knight at 18:13.”, “Status” gets “Off the clock. Today so far: 1 h 09 min.”, and “Week” gets “This week: 1 h 09 min. work on build break 1 h 04 min, hollow knight 6 min.”"
+            />
+            <figcaption className="text-small text-ink-2">A real thread. The shared number is hidden.</figcaption>
           </figure>
         </div>
       </section>

@@ -121,8 +121,13 @@ text commands beside an example iMessage thread, using the app's real replies
 (`app/page.tsx`). Fresh README screenshots of the landing page, the demo and the text
 section (`docs/`).
 
-### 2026-12-24
+### 2026-12-24 - 72db48a
 The landing page now shows every main feature without signing in: a "Bring your
 friends" section with a made-up group board (live list, weekly goal strip, shared
 habit, email invites), a closing "Start your card" strip, and a footer
 (`app/page.tsx`).
+
+### 2026-12-24
+The text section on the landing page now shows a real iMessage thread with punchcard
+(start, status and week, with the replies the app sent) instead of a drawn example.
+The shared number in the screenshot is covered (`public/text-thread.webp`).

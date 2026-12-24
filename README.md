@@ -23,7 +23,7 @@
 - **Group goals.** Give your group a weekly target and watch the strip fill as everyone logs time.
 - **Piano, reading, gym, coding, whatever.** Up to 24 habits, each with its own card.
 
-![Text commands: start, stop, status, week and create, next to an example iMessage thread with punchcard](docs/text-commands.png)
+![Text commands: start, stop, status, week and create, next to a real iMessage thread with punchcard (the shared number is hidden)](docs/text-commands.png)
 
 ## Built for Build Break
 
