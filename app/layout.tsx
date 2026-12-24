@@ -19,6 +19,8 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  // Link previews (app/opengraph-image.png) need absolute URLs.
+  metadataBase: new URL('https://punchin.zeroql.dev'),
   title: 'punchcard',
   description: 'A time clock for habits. Punch in when you start, punch out when you stop, and watch each month fill.',
   applicationName: 'punchcard',

@@ -1,0 +1,1 @@
+punchcard: a time clock for habits. "Punch in." beside a December punch card and a text that says "start piano", answered "Punched in to Piano at 18:05."

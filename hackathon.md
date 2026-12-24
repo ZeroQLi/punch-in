@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T14:59:18Z
+- **Last updated:** 2026-12-24T16:09:49Z
 
 ## Partner evidence
 
@@ -132,8 +132,14 @@ The text section on the landing page now shows a real iMessage thread with punch
 (start, status and week, with the replies the app sent) instead of a drawn example.
 The shared number in the screenshot is covered (`public/text-thread.webp`).
 
-### 2026-12-24
+### 2026-12-24 - 5588d70
 Tightened the top of the landing page so the headline, a feature summary and the
 month cards fit in one screen. Four short lines under the headline name what the app
 does: work on your own, work with friends, work by text, and the 12-hour auto-stop
 (`app/page.tsx`).
+
+### 2026-12-24
+Added a header image in the site's dark colours and made it the link preview, so
+sharing the app on WhatsApp, iMessage or X shows the punch card and a "start piano"
+text (`app/opengraph-image.png`, `app/twitter-image.png`, `app/layout.tsx`). The
+LICENSE now names the author.
