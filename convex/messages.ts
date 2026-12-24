@@ -1,4 +1,4 @@
-import { v } from 'convex/values';
+import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
 import type { Doc } from './_generated/dataModel';
 import { env, internalMutation, query, type MutationCtx } from './_generated/server';
@@ -6,7 +6,7 @@ import { getUser } from './lib/auth';
 import { channel } from './lib/channel';
 import { HELP_TEXT, normalizeHandle, parseCommand } from './lib/commands';
 import { clockTimeIn, dayKey, durationLabel, splitByDay } from './lib/days';
-import { activeHabits, habitNamed } from './lib/habitList';
+import { activeHabits, createHabitFor, habitNamed } from './lib/habitList';
 import { rateLimiter } from './lib/limits';
 import { startTimer, stopTimer } from './lib/timer';
 
@@ -123,6 +123,43 @@ async function todaySeconds(ctx: MutationCtx, user: Doc<'users'>, now: number) {
   return seconds;
 }
 
+/** Monday-to-Sunday local day keys for the week holding `now`. */
+function weekDays(now: number, timeZone: string): string[] {
+  const [y, m, d] = dayKey(now, timeZone).split('-').map(Number);
+  const today = Date.UTC(y, m - 1, d);
+  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * 86_400_000;
+  return Array.from({ length: 7 }, (_, i) => new Date(monday + i * 86_400_000).toISOString().slice(0, 10));
+}
+
+/** "This week: 4 h 20 min. Piano 2 h 10 min, Reading 2 h 10 min." */
+async function weekSummary(ctx: MutationCtx, user: Doc<'users'>, now: number): Promise<string> {
+  const days = weekDays(now, user.timezone);
+  const rows = await ctx.db
+    .query('dailyTotals')
+    .withIndex('by_user_day', (q) => q.eq('userId', user._id).gte('day', days[0]).lte('day', days[6]))
+    .take(7 * 30);
+  const byHabit = new Map<string, number>();
+  for (const r of rows) byHabit.set(r.habitId, (byHabit.get(r.habitId) ?? 0) + r.seconds);
+  // A running punch counts too.
+  if (user.activeSessionId) {
+    const s = await ctx.db.get('sessions', user.activeSessionId);
+    if (s && s.endedAt === undefined) {
+      const running = splitByDay(s.startedAt, now, user.timezone)
+        .filter((c) => c.day >= days[0])
+        .reduce((sum, c) => sum + c.seconds, 0);
+      byHabit.set(s.habitId, (byHabit.get(s.habitId) ?? 0) + running);
+    }
+  }
+  const total = [...byHabit.values()].reduce((a, b) => a + b, 0);
+  if (total === 0) return 'No time yet this week. Text "start <habit>" to punch in.';
+  const parts: string[] = [];
+  for (const [habitId, seconds] of [...byHabit].sort((a, b) => b[1] - a[1])) {
+    const habit = await ctx.db.get('habits', habitId as Doc<'habits'>['_id']);
+    if (habit && seconds > 0) parts.push(`${habit.name} ${durationLabel(seconds)}`);
+  }
+  return `This week: ${durationLabel(total)}. ${parts.join(', ')}.`;
+}
+
 async function runCommand(ctx: MutationCtx, user: Doc<'users'>, text: string): Promise<string> {
   const now = Date.now();
   const command = parseCommand(text);
@@ -149,6 +186,23 @@ async function runCommand(ctx: MutationCtx, user: Doc<'users'>, text: string): P
       if (!stopped) return 'You are not punched in.';
       const habit = await ctx.db.get('habits', stopped.habitId);
       return `Punched out of ${habit?.name ?? 'your habit'}. ${durationLabel((stopped.endedAt! - stopped.startedAt) / 1000)} on the clock.`;
+    }
+    case 'create': {
+      // A rule failure (name taken, too many habits) becomes the reply. Throwing
+      // here would roll back the dedupe row and make Photon retry forever.
+      try {
+        const made = await createHabitFor(ctx, user._id, command.habit);
+        return made.restored
+          ? `${made.name} is back, with its history. Text "start ${made.name.toLowerCase()}" to punch in.`
+          : `Added ${made.name}. Text "start ${made.name.toLowerCase()}" to punch in.`;
+      } catch (error) {
+        if (error instanceof ConvexError && typeof error.data === 'string') return error.data;
+        throw error;
+      }
+    }
+    case 'week': {
+      const fresh = (await ctx.db.get('users', user._id))!;
+      return await weekSummary(ctx, fresh, now);
     }
     case 'status': {
       const fresh = (await ctx.db.get('users', user._id))!;

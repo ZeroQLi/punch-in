@@ -1,13 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { daysInMonth, dayKey, longDate, minutesLabel, monthName, shortTotal, weekdayColumn, type Month } from '@/lib/dates';
+import {
+  daysInMonth,
+  dayKey,
+  longDate,
+  minutesLabel,
+  monthName,
+  shortTotal,
+  weekdayColumn,
+  type Month,
+} from '@/lib/dates';
 import { LEVELS, levelFor } from '@/lib/levels';
 import { cn } from '@/lib/utils';
 
 // One month as a time card: a Monday-first grid of slots with the date printed
 // in each. A slot fills darker the more time went into that day; today has
-// the accent outline; days still to come are hatched.
+// the accent outline; days still to come, or before you joined, are hatched.
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -17,6 +26,8 @@ type Props = {
   today: Date;
   /** Used in labels, e.g. "Piano" or a person's name. */
   label: string;
+  /** "YYYY-MM-DD" you joined. Earlier days are no data (hatched), not zero. */
+  since?: string;
 };
 
 function monthTotals(month: Month, byDay: Map<string, number>) {
@@ -30,7 +41,7 @@ function monthTotals(month: Month, byDay: Map<string, number>) {
   return { seconds, days };
 }
 
-function Slots({ month, byDay, today, size }: Omit<Props, 'label'> & { size: 'lg' | 'sm' }) {
+function Slots({ month, byDay, today, size, since }: Omit<Props, 'label'> & { size: 'lg' | 'sm' }) {
   const days = daysInMonth(month);
   const todayKey = dayKey(today);
   const lead = weekdayColumn(days[0]);
@@ -43,7 +54,8 @@ function Slots({ month, byDay, today, size }: Omit<Props, 'label'> & { size: 'lg
         const key = dayKey(date);
         const seconds = byDay.get(key) ?? 0;
         const level = LEVELS[levelFor(seconds)];
-        const future = date.getTime() > today.getTime() && key !== todayKey;
+        // Days still to come and days before you joined have no data: hatched.
+        const future = (date.getTime() > today.getTime() && key !== todayKey) || (!!since && key < since);
         const isToday = key === todayKey;
         return (
           <span
@@ -76,7 +88,7 @@ function Slots({ month, byDay, today, size }: Omit<Props, 'label'> & { size: 'lg
 }
 
 /** The month you're looking at: dated slots, weekday header, hover readout. */
-export function MonthCardLarge({ month, byDay, today, label }: Props) {
+export function MonthCardLarge({ month, byDay, today, label, since }: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
   const { seconds, days } = monthTotals(month, byDay);
   const hoveredDate = hovered ? new Date(`${hovered}T12:00:00`) : null;
@@ -115,7 +127,7 @@ export function MonthCardLarge({ month, byDay, today, label }: Props) {
           }}
           onMouseLeave={() => setHovered(null)}
         >
-          <Slots month={month} byDay={byDay} today={today} size="lg" />
+          <Slots month={month} byDay={byDay} today={today} size="lg" since={since} />
         </div>
         {/* Keyboard and screen-reader users get every punched day, not just the total. */}
         <ul className="sr-only">
@@ -132,7 +144,8 @@ export function MonthCardLarge({ month, byDay, today, label }: Props) {
         <p className="min-h-5 text-small text-ink-2" aria-live="polite">
           {hoveredDate ? (
             <>
-              <span className="font-bold text-ink">{longDate(hoveredDate)}</span>: {minutesLabel(byDay.get(hovered!) ?? 0)}
+              <span className="font-bold text-ink">{longDate(hoveredDate)}</span>:{' '}
+              {minutesLabel(byDay.get(hovered!) ?? 0)}
             </>
           ) : (
             'Tap or point at a day to see its time.'
@@ -156,10 +169,14 @@ export function MonthCardSmall({
   byDay,
   today,
   label,
+  since,
   selected,
   onSelect,
 }: Props & { selected?: boolean; onSelect?: () => void }) {
   const { seconds } = monthTotals(month, byDay);
+  const days = daysInMonth(month);
+  // A whole month before you joined says so, instead of a misleading "0m".
+  const beforeJoining = !!since && dayKey(days[days.length - 1]) < since;
   const body = (
     <>
       <span className="flex flex-col">
@@ -169,9 +186,11 @@ export function MonthCardSmall({
             <span className="font-normal text-ink-2"> {month.year}</span>
           ) : null}
         </span>
-        <span className="tabular text-small text-ink-2">{shortTotal(seconds)}</span>
+        <span className="tabular text-small text-ink-2">
+          {beforeJoining ? 'Before you joined' : shortTotal(seconds)}
+        </span>
       </span>
-      <Slots month={month} byDay={byDay} today={today} size="sm" />
+      <Slots month={month} byDay={byDay} today={today} size="sm" since={since} />
     </>
   );
 
@@ -182,7 +201,11 @@ export function MonthCardSmall({
 
   if (!onSelect) {
     return (
-      <div className={className} role="img" aria-label={`${label}, ${monthName(month)} ${month.year}: ${minutesLabel(seconds)}.`}>
+      <div
+        className={className}
+        role="img"
+        aria-label={`${label}, ${monthName(month)} ${month.year}: ${minutesLabel(seconds)}.`}
+      >
         {body}
       </div>
     );

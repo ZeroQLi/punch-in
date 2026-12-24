@@ -2,16 +2,8 @@ import { ConvexError, v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
 import { mutation, query, type MutationCtx } from './_generated/server';
 import { getUser, requireUser } from './lib/auth';
-import { activeHabits, habitNamed, MAX_HABITS } from './lib/habitList';
+import { activeHabits, cleanName, createHabitFor } from './lib/habitList';
 import { stopTimer } from './lib/timer';
-
-function cleanName(name: string): string {
-  const trimmed = name.trim().replace(/\s+/g, ' ');
-  if (trimmed.length < 1 || trimmed.length > 32) {
-    throw new ConvexError('Use 1 to 32 characters for the habit name.');
-  }
-  return trimmed;
-}
 
 async function ownHabit(ctx: MutationCtx, user: Doc<'users'>, habitId: Doc<'habits'>['_id']) {
   const habit = await ctx.db.get('habits', habitId);
@@ -33,18 +25,7 @@ export const create = mutation({
   args: { name: v.string() },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    const name = cleanName(args.name);
-    const nameLower = name.toLowerCase();
-    const existing = await habitNamed(ctx, user._id, name);
-    if (existing && !existing.archived) throw new ConvexError(`You already track ${existing.name}.`);
-    const count = (await activeHabits(ctx, user._id)).length;
-    if (count >= MAX_HABITS) throw new ConvexError(`You can track up to ${MAX_HABITS} habits.`);
-    if (existing) {
-      // Adding an archived habit's name again brings it back, with its history.
-      await ctx.db.patch('habits', existing._id, { archived: undefined, name });
-      return existing._id;
-    }
-    return await ctx.db.insert('habits', { userId: user._id, name, nameLower });
+    return (await createHabitFor(ctx, user._id, args.name)).id;
   },
 });
 

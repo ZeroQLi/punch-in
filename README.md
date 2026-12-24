@@ -17,7 +17,7 @@
 - **Punch in, punch out.** You don't type in times afterwards and guess. The clock records them.
 - **A card for every month.** One slot per day with the date on it. The more time you put in, the darker the slot. Tap any month to open it.
 - **Forgot to stop?** The clock stops itself after 12 hours, so one bad night doesn't wreck your card.
-- **Text it in.** Link your phone once in Settings, then iMessage "start piano" or "stop". No app needed.
+- **Text it in.** Link your phone once in Settings, then WhatsApp or iMessage "start piano", "stop", "week" (this week's total) or "create guitar" (a new habit). No app needed.
 - **Bring your friends.** Make a group, invite people by email, and see who's on the clock *right now*. When a friend punches in, their card jumps to "Punched in" on your screen with no refresh.
 - **Fix a punch.** Forgot to punch out? Trim the punch back to when you actually stopped, or delete it.
 - **Group goals.** Give your group a weekly target and watch the strip fill as everyone logs time.
@@ -33,7 +33,7 @@ Here's what each partner actually does in the app:
 | --- | --- | --- |
 | **Convex** | The whole backend: database, punch in/out, the 12-hour auto-stop, and the live group board that updates without refreshing | [`convex/timer.ts`](convex/timer.ts), [`convex/groups.ts`](convex/groups.ts), [`convex/schema.ts`](convex/schema.ts) |
 | **WorkOS** | Sign-in, and every friend group is a WorkOS Organization: invites go out as WorkOS emails and owner/member roles come from WorkOS | [`convex/workos.ts`](convex/workos.ts), [`convex/auth.config.ts`](convex/auth.config.ts) |
-| **Photon** | Punch in by iMessage: text "start piano" or "stop" to your own punchcard number, and your card (and your group's board) updates live | [`convex/http.ts`](convex/http.ts), [`convex/messages.ts`](convex/messages.ts), [`convex/photonApi.ts`](convex/photonApi.ts) |
+| **Photon** | Punch in by WhatsApp or iMessage: text "start piano", "stop", "week" or "create guitar" to your own punchcard number, and your card (and your group's board) updates live | [`convex/http.ts`](convex/http.ts), [`convex/messages.ts`](convex/messages.ts), [`convex/photonApi.ts`](convex/photonApi.ts) |
 | **Sentry** | Catches errors in the browser and on the server, with session replays that hide all text, and phone numbers scrubbed before anything is sent | [`instrumentation-client.ts`](instrumentation-client.ts), [`lib/sentry-scrub.ts`](lib/sentry-scrub.ts) |
 
 The day-by-day build log is in [`hackathon.md`](hackathon.md).

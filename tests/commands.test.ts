@@ -10,6 +10,9 @@ describe('parseCommand', () => {
     expect(parseCommand('status?')).toEqual({ kind: 'status' });
     expect(parseCommand('LINK 482193')).toEqual({ kind: 'link', code: '482193' });
     expect(parseCommand('what is this')).toEqual({ kind: 'unknown' });
+    expect(parseCommand('create Book Club')).toEqual({ kind: 'create', habit: 'Book Club' });
+    expect(parseCommand('add habit guitar')).toEqual({ kind: 'create', habit: 'guitar' });
+    expect(parseCommand('Week')).toEqual({ kind: 'week' });
   });
 
   test('normalizes phone numbers and email handles', () => {

@@ -96,7 +96,7 @@ vercel.app address still works). The WorkOS sign-in redirect follows the new dom
 The landing page now puts "Start your card" and "Try the demo" in the top bar, with a
 note pointing at the no-sign-in demo (`app/page.tsx`).
 
-### 2026-12-24
+### 2026-12-24 - 42b25af
 Text commands now work over WhatsApp as well as iMessage. Photon's shared iMessage
 numbers only answer blue-bubble iMessages, which tripped up a first test from outside
 the US, so Settings now offers WhatsApp first: you get a shared WhatsApp number and a
@@ -104,3 +104,12 @@ link that opens WhatsApp with the code typed in. Both channels go through the sa
 signed webhook and reply API, and unlinking frees the right shared number
 (`convex/photonApi.ts`, `convex/messages.ts`, `app/settings/page.tsx`). Numbers typed
 with a leading 00 are accepted too.
+
+### 2026-12-24
+Two new text commands: "create guitar" adds a habit without opening the app (an
+archived habit of the same name comes back with its history), and "week" replies with
+this week's total, split by habit (`convex/lib/commands.ts`, `convex/messages.ts`,
+`convex/lib/habitList.ts`). While a timer runs, the tab title shows the elapsed time
+and the installed app's icon shows a minutes badge (`lib/use-live-title.ts`). Month
+cards hatch the days before you joined, so older months read as "Before you joined"
+instead of zero (`components/MonthCard.tsx`).

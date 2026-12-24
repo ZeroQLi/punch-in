@@ -20,6 +20,8 @@ const COMMANDS = [
   { text: 'start piano', does: 'Punch in to a habit by its name.' },
   { text: 'stop', does: 'Punch out of whatever is running.' },
   { text: 'status', does: 'What is running, and your time today.' },
+  { text: 'week', does: 'Your time this week, habit by habit.' },
+  { text: 'create guitar', does: 'Add a new habit without opening the app.' },
   { text: 'help', does: 'The list of commands.' },
 ];
 

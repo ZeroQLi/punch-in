@@ -10,10 +10,13 @@ export function MonthCards({
   days,
   today,
   label,
+  since,
 }: {
   days: { day: string; seconds: number }[];
   today: Date;
   label: string;
+  /** The day you joined; earlier days show as no data. */
+  since?: string;
 }) {
   const months = useMemo(() => recentMonths(today, 12), [today]);
   const byDay = useMemo(() => new Map(days.map((d) => [d.day, d.seconds])), [days]);
@@ -23,7 +26,7 @@ export function MonthCards({
 
   return (
     <div className="flex flex-col gap-4">
-      <MonthCardLarge month={chosen} byDay={byDay} today={today} label={label} />
+      <MonthCardLarge month={chosen} byDay={byDay} today={today} label={label} since={since} />
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 xl:grid-cols-6">
         {months.map((m) => (
           <MonthCardSmall
@@ -32,6 +35,7 @@ export function MonthCards({
             byDay={byDay}
             today={today}
             label={label}
+            since={since}
             selected={sameMonth(m, chosen)}
             onSelect={() => setPicked(sameMonth(m, months[0]) ? null : m)}
           />

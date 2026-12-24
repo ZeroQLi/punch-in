@@ -2,7 +2,7 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import { getUser } from './lib/auth';
-import { isValidTimeZone } from './lib/days';
+import { dayKey, isValidTimeZone } from './lib/days';
 
 const SYNC_EVERY_MS = 2 * 60 * 1000;
 
@@ -37,6 +37,7 @@ export const me = query({
   handler: async (ctx) => {
     const user = await getUser(ctx);
     if (!user) return null;
-    return { _id: user._id, name: user.name, timezone: user.timezone };
+    // The day you joined: earlier days on your cards show as "no data", not zero.
+    return { _id: user._id, name: user.name, timezone: user.timezone, joinedDay: dayKey(user._creationTime, user.timezone) };
   },
 });

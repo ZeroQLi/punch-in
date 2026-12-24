@@ -8,6 +8,7 @@ import { PunchClock } from '@/components/PunchClock';
 import { WeeklyGoal } from '@/components/WeeklyGoal';
 import { clockTime, dayKey, elapsed, minutesLabel, recentMonths } from '@/lib/dates';
 import { splitByDay } from '@/convex/lib/days';
+import { useLiveTitle } from '@/lib/use-live-title';
 import { useNow } from '@/lib/use-now';
 
 // The whole demo runs in the browser. Your punches are kept in localStorage on
@@ -89,6 +90,7 @@ function DemoInner() {
   }, []);
 
   const running = sessions.find((s) => s.endedAt === null) ?? null;
+  useLiveTitle(useMemo(() => (running ? { habitName: HABIT, startedAt: running.startedAt } : null), [running]));
   const anyRunning = !!running || friends.some((f) => f.runningSince);
   const now = useNow(anyRunning);
 

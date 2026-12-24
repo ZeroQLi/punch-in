@@ -147,6 +147,7 @@ export default function AppPage() {
               days={days}
               today={today}
               label={scope === 'habit' && selected ? selected.name : 'All habits'}
+              since={me?.joinedDay}
             />
           )}
         </section>

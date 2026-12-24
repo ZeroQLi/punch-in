@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { useConvexAuth, useMutation } from 'convex/react';
+import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@workos-inc/authkit-nextjs/components';
@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/Wordmark';
 import { cn } from '@/lib/utils';
+import { useLiveTitle } from '@/lib/use-live-title';
 
 const NAV = [
   { href: '/app', label: 'Card', icon: CalendarDays },
@@ -25,6 +26,9 @@ export function AppHeader() {
   const pathname = usePathname();
   const { isAuthenticated } = useConvexAuth();
   const ensureUser = useMutation(api.users.ensureUser);
+  // On every signed-in page, the tab title and app badge show a running timer.
+  const current = useQuery(api.timer.current, isAuthenticated ? {} : 'skip');
+  useLiveTitle(current);
 
   // Every signed-in page: create or refresh the user row, which also syncs
   // group memberships from WorkOS (an invite accepted by email shows up here).
