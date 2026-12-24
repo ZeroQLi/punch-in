@@ -3,17 +3,17 @@
 - **Project:** punchcard
 - **Event:** Build Break
 - **What it does:** A time clock for habits: punch in and out, every day's time fills a year-long punch card, and friend groups see who is punched in live.
-- **Live app:** not deployed
-- **Repo:** none
-- **Frontend:** not deployed
-- **Convex deployment:** not deployed
+- **Live app:** https://punch-in-theta.vercel.app
+- **Repo:** https://github.com/ZeroQLi/punch-in
+- **Frontend:** Vercel
+- **Convex deployment:** https://benevolent-robin-534.convex.cloud
 - **Components:** @convex-dev/rate-limiter
 - **Partner stack:** convex, workos, photon, sentry
 - **Convex features:** schema, tables, indexes, queries, mutations, actions, HTTP actions, scheduled functions, realtime queries
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T11:02:43Z
+- **Last updated:** 2026-12-24T11:16:04Z
 
 ## Partner evidence
 
@@ -56,7 +56,7 @@ light and dark, and full-screen mode on iPhone (`app/manifest.ts`, `app/layout.t
 `public/icons/`). On phones the top links become a bottom tab bar within thumb
 reach, with room left for the iPhone notch and home bar (`components/AppHeader.tsx`).
 
-### 2026-12-24
+### 2026-12-24 - e435815
 Punch in by text. Settings gives each person a Photon iMessage number for their own
 phone and a one-time LINK code to text from it. Then "start piano", "stop" and
 "status" run the same punch logic as the app, so group boards update live. The
@@ -65,3 +65,10 @@ texts per number and replies per day with the rate-limiter component; replies go
 through Photon's REST API (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`,
 `app/settings/page.tsx`). Message text is never stored. Backend errors now reach
 Sentry too (`convex/lib/sentry.ts`). Moved the backend to a Convex cloud dev deployment.
+
+### 2026-12-24
+Live at https://punch-in-theta.vercel.app. Vercel builds the site and runs
+`npx convex deploy`, which pushes the backend to the Convex production deployment and
+sets the WorkOS redirect, CORS origin and homepage for the live address. The Photon
+webhook now points at production. Dev and production share one WorkOS environment,
+so dev no longer overwrites the homepage URL (`convex.json`).
