@@ -6,9 +6,9 @@
 
 <sub>The cards in the screenshot are demo data. Nobody real practised that piano.</sub>
 
-**Live:** https://punch-in-theta.vercel.app
+**Live:** https://punchin.zeroql.dev
 
-**Try it without signing in:** https://punch-in-theta.vercel.app/demo
+**Try it without signing in:** https://punchin.zeroql.dev/demo
 
 ---
 

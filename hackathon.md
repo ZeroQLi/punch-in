@@ -3,7 +3,7 @@
 - **Project:** punchcard
 - **Event:** Build Break
 - **What it does:** A time clock for habits: punch in and out on the web or by iMessage, each month fills its own punch card, and friend groups see who is punched in live.
-- **Live app:** https://punch-in-theta.vercel.app
+- **Live app:** https://punchin.zeroql.dev
 - **Repo:** https://github.com/ZeroQLi/punch-in
 - **Frontend:** Vercel
 - **Convex deployment:** https://benevolent-robin-534.convex.cloud
@@ -13,7 +13,7 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T12:05:47Z
+- **Last updated:** 2026-12-24T12:54:40Z
 
 ## Partner evidence
 
@@ -83,9 +83,15 @@ daily cron clears old webhook rows and expired codes (`convex/messages.ts`,
 empty-state flashes while an account loads, busy states and confirms on group owner
 tools, and better keyboard, screen-reader and dark-mode contrast support.
 
-### 2026-12-24
+### 2026-12-24 - df387b5
 Three features. A public demo at `/demo` needs no sign-in: punch in to Reading in the
 browser and a made-up reading club board updates around you (`components/DemoApp.tsx`).
 Finished punches can be trimmed or deleted, and the daily totals follow
 (`convex/timer.ts`, `components/PunchRow.tsx`). Groups get a shared weekly goal, shown
 as a strip of punch slots on the board (`convex/groups.ts`, `components/WeeklyGoal.tsx`).
+
+### 2026-12-24
+Moved to its own address, https://punchin.zeroql.dev (a CNAME to Vercel; the old
+vercel.app address still works). The WorkOS sign-in redirect follows the new domain.
+The landing page now puts "Start your card" and "Try the demo" in the top bar, with a
+note pointing at the no-sign-in demo (`app/page.tsx`).
