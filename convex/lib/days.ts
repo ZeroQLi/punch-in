@@ -70,6 +70,21 @@ export function clockTimeIn(ms: number, timeZone: string): string {
   }
 }
 
+/** Local weekday (0 = Sunday) and hour (0-23) for the instant `ms` in `timeZone`. */
+export function weekdayHour(ms: number, timeZone: string): { weekday: number; hour: number } {
+  const fmt = (tz: string) =>
+    new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: '2-digit', hourCycle: 'h23' });
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = fmt(timeZone).formatToParts(new Date(ms));
+  } catch {
+    parts = fmt('UTC').formatToParts(new Date(ms));
+  }
+  const day = parts.find((p) => p.type === 'weekday')?.value ?? 'Sun';
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value ?? 0);
+  return { weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(day), hour };
+}
+
 /** "47 min", "1 h 05 min", "under 1 min". */
 export function durationLabel(seconds: number): string {
   const min = Math.round(seconds / 60);

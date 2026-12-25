@@ -5,9 +5,10 @@ import { env, internalMutation, query, type MutationCtx } from './_generated/ser
 import { getUser } from './lib/auth';
 import { channel } from './lib/channel';
 import { HELP_TEXT, normalizeHandle, parseCommand } from './lib/commands';
-import { clockTimeIn, dayKey, durationLabel, splitByDay } from './lib/days';
+import { clockTimeIn, durationLabel } from './lib/days';
 import { activeHabits, createHabitFor, habitNamed } from './lib/habitList';
 import { rateLimiter } from './lib/limits';
+import { todaySeconds, weekSummary } from './lib/summaries';
 import { startTimer, stopTimer } from './lib/timer';
 
 // Text commands through Photon. The webhook (convex/http.ts) verifies the
@@ -34,6 +35,9 @@ export const myPhone = query({
       hint: user.phone ? user.phone.slice(-2) : null,
       photonNumber: user.photonNumber ?? null,
       channel: user.photonChannel ?? 'imessage',
+      // Check-ins need the chat from at least one text after linking.
+      checkIns: user.textReminders !== false,
+      checkInsReady: !!user.photonSpaceId,
       pendingCode: pending
         ? {
             code: pending.code,
@@ -100,6 +104,8 @@ export const clearPhone = internalMutation({
       photonNumber: undefined,
       photonAssignmentId: undefined,
       photonChannel: undefined,
+      photonSpaceId: undefined,
+      photonAgentId: undefined,
     });
     return cleared;
   },
@@ -107,66 +113,15 @@ export const clearPhone = internalMutation({
 
 // ── From the webhook ───────────────────────────────────────────────────────
 
-async function todaySeconds(ctx: MutationCtx, user: Doc<'users'>, now: number) {
-  const today = dayKey(now, user.timezone);
-  const rows = await ctx.db
-    .query('dailyTotals')
-    .withIndex('by_user_day', (q) => q.eq('userId', user._id).eq('day', today))
-    .take(50);
-  let seconds = rows.reduce((sum, r) => sum + r.seconds, 0);
-  if (user.activeSessionId) {
-    const s = await ctx.db.get('sessions', user.activeSessionId);
-    if (s && s.endedAt === undefined) {
-      seconds += splitByDay(s.startedAt, now, user.timezone).find((c) => c.day === today)?.seconds ?? 0;
-    }
-  }
-  return seconds;
-}
+type Chat = { spaceId: string; agentId: string };
 
-/** Monday-to-Sunday local day keys for the week holding `now`. */
-function weekDays(now: number, timeZone: string): string[] {
-  const [y, m, d] = dayKey(now, timeZone).split('-').map(Number);
-  const today = Date.UTC(y, m - 1, d);
-  const monday = today - ((new Date(today).getUTCDay() + 6) % 7) * 86_400_000;
-  return Array.from({ length: 7 }, (_, i) => new Date(monday + i * 86_400_000).toISOString().slice(0, 10));
-}
-
-/** "This week: 4 h 20 min. Piano 2 h 10 min, Reading 2 h 10 min." */
-async function weekSummary(ctx: MutationCtx, user: Doc<'users'>, now: number): Promise<string> {
-  const days = weekDays(now, user.timezone);
-  const rows = await ctx.db
-    .query('dailyTotals')
-    .withIndex('by_user_day', (q) => q.eq('userId', user._id).gte('day', days[0]).lte('day', days[6]))
-    .take(7 * 30);
-  const byHabit = new Map<string, number>();
-  for (const r of rows) byHabit.set(r.habitId, (byHabit.get(r.habitId) ?? 0) + r.seconds);
-  // A running punch counts too.
-  if (user.activeSessionId) {
-    const s = await ctx.db.get('sessions', user.activeSessionId);
-    if (s && s.endedAt === undefined) {
-      const running = splitByDay(s.startedAt, now, user.timezone)
-        .filter((c) => c.day >= days[0])
-        .reduce((sum, c) => sum + c.seconds, 0);
-      byHabit.set(s.habitId, (byHabit.get(s.habitId) ?? 0) + running);
-    }
-  }
-  const total = [...byHabit.values()].reduce((a, b) => a + b, 0);
-  if (total === 0) return 'No time yet this week. Text "start <habit>" to punch in.';
-  const parts: string[] = [];
-  for (const [habitId, seconds] of [...byHabit].sort((a, b) => b[1] - a[1])) {
-    const habit = await ctx.db.get('habits', habitId as Doc<'habits'>['_id']);
-    if (habit && seconds > 0) parts.push(`${habit.name} ${durationLabel(seconds)}`);
-  }
-  return `This week: ${durationLabel(total)}. ${parts.join(', ')}.`;
-}
-
-async function runCommand(ctx: MutationCtx, user: Doc<'users'>, text: string): Promise<string> {
+async function runCommand(ctx: MutationCtx, user: Doc<'users'>, text: string, chat: Chat): Promise<string> {
   const now = Date.now();
   const command = parseCommand(text);
   switch (command.kind) {
     case 'link':
       // Moving this number to another account: the code proves the new owner asked.
-      return (await linkWithCode(ctx, user.phone ?? '', command.code)) ?? 'This number is already linked to punchcard.';
+      return (await linkWithCode(ctx, user.phone ?? '', command.code, chat)) ?? 'This number is already linked to punchcard.';
     case 'help':
     case 'unknown':
       return HELP_TEXT;
@@ -200,6 +155,12 @@ async function runCommand(ctx: MutationCtx, user: Doc<'users'>, text: string): P
         throw error;
       }
     }
+    case 'mute':
+      await ctx.db.patch('users', user._id, { textReminders: false });
+      return 'Check-ins and the Sunday recap are off. Commands still work. Text "unmute" to turn them back on.';
+    case 'unmute':
+      await ctx.db.patch('users', user._id, { textReminders: undefined });
+      return 'Check-ins are on: a text every 30 minutes while you are punched in, and a recap on Sunday evening.';
     case 'week': {
       const fresh = (await ctx.db.get('users', user._id))!;
       return await weekSummary(ctx, fresh, now);
@@ -243,10 +204,15 @@ export const handleInbound = internalMutation({
       .withIndex('by_phone', (q) => q.eq('phone', handle))
       .first();
 
+    const chat = { spaceId: args.spaceId, agentId: args.agentId };
     let reply: string | null;
     if (user) {
       if (!(await rateLimiter.limit(ctx, 'perSender', { key: handle })).ok) return;
-      reply = await runCommand(ctx, user, args.text);
+      // The chat to send check-ins in: the one this person last texted from.
+      if (user.photonSpaceId !== chat.spaceId || user.photonAgentId !== chat.agentId) {
+        await ctx.db.patch('users', user._id, { photonSpaceId: chat.spaceId, photonAgentId: chat.agentId });
+      }
+      reply = await runCommand(ctx, user, args.text, chat);
     } else {
       // Strangers: a few tries per number, one shared ceiling, and the how-to-link
       // explanation at most once a day per number. Nobody can block linking for others.
@@ -254,7 +220,9 @@ export const handleInbound = internalMutation({
       if (!(await rateLimiter.limit(ctx, 'unknownSenders')).ok) return;
       const command = parseCommand(args.text);
       if (command.kind === 'link') {
-        reply = (await linkWithCode(ctx, handle, command.code)) ?? 'That code did not work. Get a new one in Settings and try again.';
+        reply =
+          (await linkWithCode(ctx, handle, command.code, chat)) ??
+          'That code did not work. Get a new one in Settings and try again.';
       } else if ((await rateLimiter.limit(ctx, 'unknownExplain', { key: handle })).ok) {
         reply = 'This number is not linked to punchcard yet. Open Settings in the app to link it.';
       } else {
@@ -278,7 +246,7 @@ export const handleInbound = internalMutation({
  * Link `handle` to whoever requested this code from it. Returns the reply, or
  * null if there is no matching, unexpired code for this number.
  */
-async function linkWithCode(ctx: MutationCtx, handle: string, code: string): Promise<string | null> {
+async function linkWithCode(ctx: MutationCtx, handle: string, code: string, chat: Chat): Promise<string | null> {
   if (!handle) return null;
   // The code must arrive from the same number it was issued for.
   const link = await ctx.db
@@ -298,6 +266,8 @@ async function linkWithCode(ctx: MutationCtx, handle: string, code: string): Pro
       photonNumber: undefined,
       photonAssignmentId: undefined,
       photonChannel: undefined,
+      photonSpaceId: undefined,
+      photonAgentId: undefined,
     });
   }
   // The new owner's old number, if they had one, frees its shared assignment.
@@ -313,6 +283,8 @@ async function linkWithCode(ctx: MutationCtx, handle: string, code: string): Pro
     photonNumber: link.photonNumber,
     photonAssignmentId: link.photonAssignmentId,
     photonChannel: link.channel ?? 'imessage',
+    photonSpaceId: chat.spaceId,
+    photonAgentId: chat.agentId,
   });
   await ctx.db.delete('phoneLinks', link._id);
   return `Linked. ${HELP_TEXT}`;

@@ -7,6 +7,7 @@ import { splitByDay } from './days';
 // Shared by the web mutations, the auto-stop job and (later) text commands.
 
 export const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
+export const CHECK_IN_EVERY_MS = 30 * 60 * 1000;
 
 export async function startTimer(
   ctx: MutationCtx,
@@ -26,7 +27,11 @@ export async function startTimer(
   const startedAt = Date.now();
   const sessionId = await ctx.db.insert('sessions', { userId: user._id, habitId, startedAt, source });
   const autoStopId = await ctx.scheduler.runAfter(MAX_SESSION_MS, internal.timer.autoStop, { sessionId });
-  await ctx.db.patch('sessions', sessionId, { autoStopId });
+  // Check-in texts, for people who linked a phone (convex/reminders.ts).
+  const reminderId = user.phone
+    ? await ctx.scheduler.runAfter(CHECK_IN_EVERY_MS, internal.reminders.checkIn, { sessionId, n: 1 })
+    : undefined;
+  await ctx.db.patch('sessions', sessionId, { autoStopId, reminderId });
   await ctx.db.patch('users', user._id, { activeSessionId: sessionId });
   return sessionId;
 }
@@ -50,6 +55,7 @@ export async function stopTimer(
   if (session.autoStopId && !opts.fromAutoStop) {
     await ctx.scheduler.cancel(session.autoStopId);
   }
+  if (session.reminderId) await ctx.scheduler.cancel(session.reminderId);
 
   await addToTotals(ctx, user, session.habitId, session.startedAt, endedAt, 1);
   return { ...session, endedAt };

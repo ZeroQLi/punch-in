@@ -4,6 +4,8 @@ export type Command =
   | { kind: 'start'; habit: string }
   | { kind: 'create'; habit: string }
   | { kind: 'week' }
+  | { kind: 'mute' }
+  | { kind: 'unmute' }
   | { kind: 'stop' }
   | { kind: 'status' }
   | { kind: 'help' }
@@ -23,6 +25,8 @@ export function parseCommand(raw: string): Command {
   if (/^(stop|out|punch out|clock out|done)$/.test(lower)) return { kind: 'stop' };
   if (/^(status|now|\?)$/.test(lower)) return { kind: 'status' };
   if (/^(week|this week|weekly)$/.test(lower)) return { kind: 'week' };
+  if (/^(mute|quiet|reminders off|check-?ins off)$/.test(lower)) return { kind: 'mute' };
+  if (/^(unmute|reminders on|check-?ins on)$/.test(lower)) return { kind: 'unmute' };
 
   const create = /^(?:create|add|new)(?: habit)?\s+(.+)$/i.exec(text);
   if (create) {
@@ -51,4 +55,4 @@ export function normalizeHandle(raw: string): string {
 }
 
 export const HELP_TEXT =
-  'punchcard commands: "start <habit>" to punch in, "stop" to punch out, "status" for today, "week" for this week, "create <habit>" to add one. Example: start piano';
+  'punchcard commands: "start <habit>" to punch in, "stop" to punch out, "status" for today, "week" for this week, "create <habit>" to add one, "mute" to pause check-ins. Example: start piano';

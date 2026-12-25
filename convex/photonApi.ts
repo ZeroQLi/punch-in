@@ -146,27 +146,40 @@ export const releaseAssignment = internalAction({
  * Scheduled by convex/messages.ts after the caps; the idempotency key is the
  * incoming message id, so a retried webhook never sends two replies.
  */
+async function send(args: { spaceId: string; senderId: string; key: string; text: string }, where: string) {
+  if (env.PHOTON_SENDING_ENABLED !== 'true') return;
+  try {
+    const res = await photon('/messages', {
+      method: 'POST',
+      idempotencyKey: args.key,
+      body: {
+        spaceId: args.spaceId,
+        senderId: args.senderId,
+        content: { type: 'text', format: 'plain', text: args.text },
+      },
+    });
+    if (!res.ok) {
+      const code = typeof res.json?.code === 'string' ? res.json.code : 'unknown';
+      throw new Error(`Photon send failed: HTTP ${res.status} ${code}`);
+    }
+  } catch (error) {
+    await reportError(error, { where });
+    throw error;
+  }
+}
+
+/** The one reply to an incoming text. */
 export const sendReply = internalAction({
   args: { spaceId: v.string(), senderId: v.string(), inReplyTo: v.string(), text: v.string() },
   handler: async (_ctx, args) => {
-    if (env.PHOTON_SENDING_ENABLED !== 'true') return;
-    try {
-      const res = await photon('/messages', {
-        method: 'POST',
-        idempotencyKey: `reply-${args.inReplyTo}`,
-        body: {
-          spaceId: args.spaceId,
-          senderId: args.senderId,
-          content: { type: 'text', format: 'plain', text: args.text },
-        },
-      });
-      if (!res.ok) {
-        const code = typeof res.json?.code === 'string' ? res.json.code : 'unknown';
-        throw new Error(`Photon send failed: HTTP ${res.status} ${code}`);
-      }
-    } catch (error) {
-      await reportError(error, { where: 'photon.sendReply' });
-      throw error;
-    }
+    await send({ ...args, key: `reply-${args.inReplyTo}` }, 'photon.sendReply');
+  },
+});
+
+/** A text punchcard starts: a check-in or the Sunday recap. `key` makes retries send once. */
+export const sendText = internalAction({
+  args: { spaceId: v.string(), senderId: v.string(), key: v.string(), text: v.string() },
+  handler: async (_ctx, args) => {
+    await send(args, 'photon.sendText');
   },
 });

@@ -16,6 +16,12 @@ export default defineSchema({
     photonNumber: v.optional(v.string()),
     photonAssignmentId: v.optional(v.string()),
     photonChannel: v.optional(v.union(v.literal('imessage'), v.literal('whatsapp'))),
+    // The chat to send in, from this person's latest text. Photon ids only. A
+    // shared line can message someone once they have texted it, in that chat.
+    photonSpaceId: v.optional(v.string()),
+    photonAgentId: v.optional(v.string()),
+    // Check-in texts while punched in, and the Sunday recap. Unset means on.
+    textReminders: v.optional(v.boolean()),
     // Last WorkOS membership sync, so page loads don't each trigger one.
     lastSyncedAt: v.optional(v.number()),
   })
@@ -44,6 +50,8 @@ export default defineSchema({
     endedAt: v.optional(v.number()),
     source: v.union(v.literal('web'), v.literal('message')),
     autoStopId: v.optional(v.id('_scheduled_functions')),
+    // The next 30-minute check-in text for this session.
+    reminderId: v.optional(v.id('_scheduled_functions')),
   })
     .index('by_user', ['userId'])
     .index('by_habit', ['habitId']),

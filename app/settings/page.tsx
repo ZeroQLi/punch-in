@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useAction, useQuery } from 'convex/react';
+import { useAction, useMutation, useQuery } from 'convex/react';
 import { AlertTriangle, MessageSquareText, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/convex/_generated/api';
@@ -22,6 +22,7 @@ const COMMANDS = [
   { text: 'status', does: 'What is running, and your time today.' },
   { text: 'week', does: 'Your time this week, habit by habit.' },
   { text: 'create guitar', does: 'Add a new habit without opening the app.' },
+  { text: 'mute', does: 'Pause check-ins and the Sunday recap. "unmute" turns them back on.' },
   { text: 'help', does: 'The list of commands.' },
 ];
 
@@ -29,6 +30,7 @@ export default function SettingsPage() {
   const phone = useQuery(api.messages.myPhone);
   const requestPhoneLink = useAction(api.photonApi.requestPhoneLink);
   const unlinkPhone = useAction(api.photonApi.unlinkPhone);
+  const setTextReminders = useMutation(api.reminders.setTextReminders);
   const [busy, setBusy] = useState(false);
   const [number, setNumber] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -105,6 +107,30 @@ export default function SettingsPage() {
                 </a>
               )}
               <p className="text-small text-ink-2">Save it as a contact called punchcard so it is one tap away.</p>
+              <div className="flex flex-col gap-3 border-t border-hair pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-1">
+                  <p className="text-body font-bold">Check-ins {phone.checkIns ? 'on' : 'off'}</p>
+                  <p className="max-w-[48ch] text-small text-ink-2">
+                    {phone.checkIns
+                      ? 'A text every 30 minutes while you are punched in, and a recap of your week on Sunday evening.'
+                      : 'No check-ins and no Sunday recap. Commands still work.'}
+                    {phone.checkIns && !phone.checkInsReady && ' They start after your next text to punchcard.'}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="w-fit shrink-0"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      () => setTextReminders({ on: !phone.checkIns }),
+                      phone.checkIns ? 'Check-ins are off.' : 'Check-ins are on.',
+                    )
+                  }
+                >
+                  {phone.checkIns ? 'Turn off' : 'Turn on'}
+                </Button>
+              </div>
               {confirmUnlink ? (
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -273,7 +299,10 @@ export default function SettingsPage() {
             </li>
             <li className="flex gap-3">
               <Badge variant="muted">Limits</Badge>
-              <span>Up to 10 texts an hour per number, and one short reply per text.</span>
+              <span>
+                Up to 10 texts an hour per number and one short reply per text. Check-ins come at most every 30
+                minutes, only while you are punched in.
+              </span>
             </li>
           </ul>
         </aside>

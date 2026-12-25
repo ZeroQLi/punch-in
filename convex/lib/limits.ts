@@ -17,6 +17,10 @@ export const rateLimiter = new RateLimiter(components.rateLimiter, {
   unknownExplain: { kind: 'fixed window', rate: 1, period: DAY },
   // Every outgoing reply, across everyone.
   repliesPerDay: { kind: 'fixed window', rate: DAILY_REPLY_CAP, period: DAY },
+  // Check-in and recap texts: per person (a 12-hour punch is 24 check-ins),
+  // and across everyone, separate from replies so they never starve them.
+  checkInsPerUser: { kind: 'fixed window', rate: 30, period: DAY },
+  checkInsPerDay: { kind: 'fixed window', rate: 500, period: DAY },
   // Asking Photon for a number: each one can use a shared assignment.
   linkRequests: { kind: 'token bucket', rate: 5, period: HOUR, capacity: 5 },
 });

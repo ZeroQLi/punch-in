@@ -13,13 +13,13 @@
 - **Auth:** WorkOS
 - **AI models:** none
 - **Started:** 2026-12-22T14:43:41Z
-- **Last updated:** 2026-12-24T16:09:49Z
+- **Last updated:** 2026-12-25T13:34:16Z
 
 ## Partner evidence
 
 - **Convex:** schema, punch in/out mutations, a scheduled 12-hour auto-stop, and the live group board query (`convex/schema.ts`, `convex/timer.ts`, `convex/lib/timer.ts`, `convex/groups.ts`)
 - **WorkOS:** AuthKit sign-in verified by Convex; groups are WorkOS Organizations with email invitations and owner/member roles through the Node SDK (`convex/auth.config.ts`, `convex/workos.ts`, `proxy.ts`)
-- **Photon:** WhatsApp and iMessage text commands: a signed webhook runs punch in/out, and replies go back through the Photon API; each person gets a shared number assigned to their phone (`convex/http.ts`, `convex/messages.ts`, `convex/photonApi.ts`)
+- **Photon:** WhatsApp and iMessage text commands: a signed webhook runs punch in/out, and replies go back through the Photon API; each person gets a shared number assigned to their phone. punchcard also texts first: 30-minute check-ins while punched in and a Sunday recap (`convex/http.ts`, `convex/messages.ts`, `convex/reminders.ts`, `convex/photonApi.ts`)
 - **Sentry:** browser and server error capture, tracing, and masked session replay, plus backend errors from Convex actions and the webhook, with phone numbers scrubbed; on in production (`instrumentation-client.ts`, `sentry.server.config.ts`, `lib/sentry-scrub.ts`, `convex/lib/sentry.ts`)
 
 ## Log
@@ -143,3 +143,13 @@ Added a header image in the site's dark colours and made it the link preview, so
 sharing the app on WhatsApp, iMessage or X shows the punch card and a "start piano"
 text (`app/opengraph-image.png`, `app/twitter-image.png`, `app/layout.tsx`). The
 LICENSE now names the author.
+
+### 2026-12-25
+punchcard now texts you, not just back. While you are punched in, a check-in arrives
+every 30 minutes with your time so far, today's total and which groupmates are on the
+clock too. On Sunday at 19:00 in your own timezone, a recap lists your week and each
+group's total, goal and leader. Each check-in schedules the next; punching out cancels
+it, and an hourly cron finds whose Sunday evening it is. "mute" and a Settings switch
+turn both off, with their own daily caps (`convex/reminders.ts`, `convex/lib/timer.ts`,
+`convex/crons.ts`, `app/settings/page.tsx`). Tested end to end with convex-test
+(`tests/reminders.test.ts`).

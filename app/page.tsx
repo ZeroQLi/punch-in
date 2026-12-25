@@ -180,7 +180,8 @@ export default async function Home() {
           <div className="flex flex-col gap-6 lg:col-span-6">
             <p className="max-w-[52ch] text-lead text-ink-2">
               Link your phone once in Settings and you get your own punchcard number. Text it from the piano bench and
-              your card, and your group’s board, update while you play.
+              your card, and your group’s board, update while you play. While you are punched in it checks in every 30
+              minutes, and on Sunday evening it texts you your week.
             </p>
             <dl className="flex flex-col divide-y divide-hair border-y border-hair">
               {COMMANDS.map((c) => (

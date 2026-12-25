@@ -13,6 +13,8 @@ describe('parseCommand', () => {
     expect(parseCommand('create Book Club')).toEqual({ kind: 'create', habit: 'Book Club' });
     expect(parseCommand('add habit guitar')).toEqual({ kind: 'create', habit: 'guitar' });
     expect(parseCommand('Week')).toEqual({ kind: 'week' });
+    expect(parseCommand('Mute')).toEqual({ kind: 'mute' });
+    expect(parseCommand('check-ins on')).toEqual({ kind: 'unmute' });
   });
 
   test('normalizes phone numbers and email handles', () => {
